@@ -21,14 +21,18 @@ conflict.
 
 **Blocked by:** 02.
 
-**Status:** ready-for-agent
+**Status:** ready-for-agent (implemented)
 
-- [ ] Entering a value that already exists in the same slot type at another number shows a
+- [x] Entering a value that already exists in the same slot type at another number shows a
       warning
-- [ ] The warning names the other number that holds the clashing value
-- [ ] Values differing only in case, punctuation or surrounding whitespace are treated as
+- [x] The warning names the other number that holds the clashing value
+- [x] Values differing only in case, punctuation or surrounding whitespace are treated as
       duplicates
-- [ ] Values that merely resemble each other are not flagged
-- [ ] A person is not flagged against a matching action or object
-- [ ] The warning never prevents the value from being saved
-- [ ] Resolving the clash clears the warning
+- [x] Values that merely resemble each other are not flagged
+- [x] A person is not flagged against a matching action or object
+- [x] The warning never prevents the value from being saved
+- [x] Resolving the clash clears the warning
+
+## Comments
+
+**Implemented.** Warnings are within a slot type, exact after the same normalization the drill grader uses, advisory, and name every other number holding the value.

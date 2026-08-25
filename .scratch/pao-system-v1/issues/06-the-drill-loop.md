@@ -37,18 +37,24 @@ pairs.
 
 **Blocked by:** 05.
 
-**Status:** ready-for-agent
+**Status:** ready-for-agent (implemented)
 
-- [ ] A number from the user's Drillable pegs is presented, with three inputs for the slots
-- [ ] Only Drillable pegs are ever presented
-- [ ] Nothing about the stored peg is revealed before the user reveals it
-- [ ] Revealing shows all three slots at once
-- [ ] The user's answers are shown beside the stored peg after reveal
-- [ ] Each slot is pre-graded by normalized comparison, and answers differing only in case,
+- [x] A number from the user's Drillable pegs is presented, with three inputs for the slots
+- [x] Only Drillable pegs are ever presented
+- [x] Nothing about the stored peg is revealed before the user reveals it
+- [x] Revealing shows all three slots at once
+- [x] The user's answers are shown beside the stored peg after reveal
+- [x] Each slot is pre-graded by normalized comparison, and answers differing only in case,
       punctuation or whitespace are graded correct
-- [ ] Every slot's grade can be overridden by the user in either direction
-- [ ] One Attempt is recorded per slot, capturing peg, slot, correctness and time
-- [ ] Attempts persist across a reload
-- [ ] Consecutive prompts are never the same peg
-- [ ] No Phonetic Hint and no hint toggle appears anywhere in the Drill
+- [x] Every slot's grade can be overridden by the user in either direction
+- [x] One Attempt is recorded per slot, capturing peg, slot, correctness and time
+- [x] Attempts persist across a reload
+- [x] Consecutive prompts are never the same peg
+- [x] No Phonetic Hint and no hint toggle appears anywhere in the Drill
 - [ ] The Drill is usable on a narrow phone-sized viewport
+
+## Comments
+
+**Implemented.** All three slots reveal at once and are pre-graded by normalized comparison, overridable in either direction. One Attempt per slot records peg, slot, correctness and time; an override rewrites that attempt rather than adding a second. Selection never repeats the peg just answered - including across a detour to another screen, which a review caught.
+
+The narrow-viewport criterion is left unticked: the layout is written mobile-first in CSS, but jsdom has no layout engine, so nothing in the suite actually proves it. It wants a look in a real browser.

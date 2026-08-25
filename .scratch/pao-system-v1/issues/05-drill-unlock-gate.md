@@ -18,11 +18,15 @@ choice, not a requirement.
 
 **Blocked by:** 02.
 
-**Status:** ready-for-agent
+**Status:** ready-for-agent (implemented)
 
-- [ ] The user can navigate between Setup and the Drill
-- [ ] With fewer than five Drillable pegs, the Drill is visibly present and visibly locked
-- [ ] The lock states how many more complete pegs are required, and the number is correct
-- [ ] Pegs with one or two slots filled do not count toward the five
-- [ ] Completing a fifth peg unlocks the Drill without requiring a reload
-- [ ] Emptying a slot on a counted peg re-locks the Drill if it drops below five
+- [x] The user can navigate between Setup and the Drill
+- [x] With fewer than five Drillable pegs, the Drill is visibly present and visibly locked
+- [x] The lock states how many more complete pegs are required, and the number is correct
+- [x] Pegs with one or two slots filled do not count toward the five
+- [x] Completing a fifth peg unlocks the Drill without requiring a reload
+- [x] Emptying a slot on a counted peg re-locks the Drill if it drops below five
+
+## Comments
+
+**Implemented.** The Drill is reachable from the first visit and visibly locked with a live countdown. Partial pegs never count, and the gate follows the pegs in both directions without a reload.

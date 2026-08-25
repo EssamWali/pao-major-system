@@ -20,12 +20,16 @@ The phonetic lookup belongs in the pure core module and is tested at Seam B.
 
 **Blocked by:** 02.
 
-**Status:** ready-for-agent
+**Status:** ready-for-agent (implemented)
 
-- [ ] Each number on Setup displays the consonant sounds its digits encode, in digit order
-- [ ] The full digit-to-sound mapping is correct for all ten digits
-- [ ] Hints are visible by default for a first-time visitor
-- [ ] A toggle hides and shows the hints
-- [ ] The toggle state survives a reload
-- [ ] Input that does not fit the phonetics is accepted and saved exactly like any other input
-- [ ] No phonetic data is written into a peg
+- [x] Each number on Setup displays the consonant sounds its digits encode, in digit order
+- [x] The full digit-to-sound mapping is correct for all ten digits
+- [x] Hints are visible by default for a first-time visitor
+- [x] A toggle hides and shows the hints
+- [x] The toggle state survives a reload
+- [x] Input that does not fit the phonetics is accepted and saved exactly like any other input
+- [x] No phonetic data is written into a peg
+
+## Comments
+
+**Implemented.** Sounds shown per digit in digit order, on by default, toggleable, preference persisted. Display-only throughout: nothing is validated against them and no phonetic data reaches a peg. See ADR 0001.

@@ -24,16 +24,20 @@ be distorted trying to prevent that — see the spec for why.
 
 **Blocked by:** 01.
 
-**Status:** ready-for-agent
+**Status:** ready-for-agent (implemented)
 
-- [ ] A first-time visitor lands on Setup and sees an explanation of what a PAO System is
-- [ ] All 100 numbers from 00 to 99 are present, each rendered as two digits with a leading zero
-- [ ] Each number has three inputs, clearly labelled person, action and object
-- [ ] Typing in a slot and leaving the field persists that value without any explicit save action
-- [ ] Values survive a full reload of the application
-- [ ] A peg with only some slots filled persists correctly and is not rejected or cleared
-- [ ] A visible count reports how many pegs have all three slots filled
-- [ ] The user can jump directly to a chosen number without scrolling to find it
-- [ ] The persisted document contains pegs, attempt history, settings, and a schema version
-- [ ] Data written by this version is readable by this version after reload, and a document with
+- [x] A first-time visitor lands on Setup and sees an explanation of what a PAO System is
+- [x] All 100 numbers from 00 to 99 are present, each rendered as two digits with a leading zero
+- [x] Each number has three inputs, clearly labelled person, action and object
+- [x] Typing in a slot and leaving the field persists that value without any explicit save action
+- [x] Values survive a full reload of the application
+- [x] A peg with only some slots filled persists correctly and is not rejected or cleared
+- [x] A visible count reports how many pegs have all three slots filled
+- [x] The user can jump directly to a chosen number without scrolling to find it
+- [x] The persisted document contains pegs, attempt history, settings, and a schema version
+- [x] Data written by this version is readable by this version after reload, and a document with
       an unrecognised schema version is not silently misread
+
+## Comments
+
+**Implemented.** Setup lands a first-time visitor on all 100 zero-padded numbers with three labelled slots each. Leaving a field commits it; half-written pegs persist untouched. The persisted document carries pegs, attempts, settings and a schema version, and one written under an unrecognised version is reported rather than read or overwritten.

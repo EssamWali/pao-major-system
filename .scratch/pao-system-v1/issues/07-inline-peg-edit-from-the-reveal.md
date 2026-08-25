@@ -18,11 +18,15 @@ better than data that quietly vanishes.
 
 **Blocked by:** 06.
 
-**Status:** ready-for-agent
+**Status:** ready-for-agent (implemented)
 
-- [ ] Any slot of the revealed peg can be edited from within the Drill
-- [ ] The edited value persists and is visible on Setup
-- [ ] The edited value survives a reload
-- [ ] The drill continues after an edit without restarting the session
-- [ ] The peg's existing Attempts are still present after the edit
-- [ ] Emptying a slot so the peg is no longer Drillable stops it being served in later prompts
+- [x] Any slot of the revealed peg can be edited from within the Drill
+- [x] The edited value persists and is visible on Setup
+- [x] The edited value survives a reload
+- [x] The drill continues after an edit without restarting the session
+- [x] The peg's existing Attempts are still present after the edit
+- [x] Emptying a slot so the peg is no longer Drillable stops it being served in later prompts
+
+## Comments
+
+**Implemented.** Setup and the reveal share one commit-on-blur field, so an edit made mid-drill behaves exactly like one made on Setup. Attempts are left alone; a slot emptied here drops the peg from later prompts without disturbing the drill in progress.

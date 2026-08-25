@@ -12,14 +12,18 @@ between tests — this is Seam A, and every later ticket depends on it working p
 
 **Blocked by:** None (can start immediately).
 
-**Status:** ready-for-agent
+**Status:** ready-for-agent (implemented)
 
-- [ ] The development server starts and serves a page in a browser
-- [ ] A production build completes and emits static files
-- [ ] The test command runs and reports results
-- [ ] At least one test renders the application through React Testing Library and asserts on
+- [x] The development server starts and serves a page in a browser
+- [x] A production build completes and emits static files
+- [x] The test command runs and reports results
+- [x] At least one test renders the application through React Testing Library and asserts on
       something visible in the DOM
-- [ ] `localStorage` is available inside tests and is cleared between them, so no test can leak
+- [x] `localStorage` is available inside tests and is cleared between them, so no test can leak
       state into another
-- [ ] The build output is suitable for static hosting — no server-side rendering, no backend
+- [x] The build output is suitable for static hosting — no server-side rendering, no backend
       process, no runtime environment variables
+
+## Comments
+
+**Implemented.** Vite + React + TypeScript building to static files, with Vitest, React Testing Library and `@testing-library/user-event` in jsdom as Seam A. `localStorage` is real and cleared before and after every test. Dev server and `vite preview` both verified serving.

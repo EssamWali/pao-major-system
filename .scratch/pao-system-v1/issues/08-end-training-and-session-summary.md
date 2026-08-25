@@ -28,14 +28,18 @@ fifteen drill interactions per case, which is exactly why that second seam exist
 
 **Blocked by:** 06.
 
-**Status:** ready-for-agent
+**Status:** ready-for-agent (implemented)
 
-- [ ] An End Training control is available during a Training Session
-- [ ] Ending training presents a summary and closes the session
-- [ ] The summary counts the pegs attempted in that session only, not all time
-- [ ] Hits and misses are reported per slot type
-- [ ] Pegs whose strength changed during the session are named
-- [ ] The four strength states are derived correctly from attempt history
-- [ ] A peg's strength equals that of its weakest slot
-- [ ] Strength is derived on read and never persisted
-- [ ] Starting a new Training Session begins with fresh session counts
+- [x] An End Training control is available during a Training Session
+- [x] Ending training presents a summary and closes the session
+- [x] The summary counts the pegs attempted in that session only, not all time
+- [x] Hits and misses are reported per slot type
+- [x] Pegs whose strength changed during the session are named
+- [x] The four strength states are derived correctly from attempt history
+- [x] A peg's strength equals that of its weakest slot
+- [x] Strength is derived on read and never persisted
+- [x] Starting a new Training Session begins with fresh session counts
+
+## Comments
+
+**Implemented.** Strength is derived on every read and never stored. End Training and the summary stay available even when an edit re-locks the Drill mid-session - a review caught both sitting behind the unlock. A session counts attempts rather than comparing clock times, so two drills a millisecond apart stay distinct.

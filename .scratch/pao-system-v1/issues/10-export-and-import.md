@@ -26,15 +26,19 @@ Serialization and its round trip belong in the pure core module and are tested a
 
 **Blocked by:** 06.
 
-**Status:** ready-for-agent
+**Status:** ready-for-agent (implemented)
 
-- [ ] Export produces a single JSON file in one action
-- [ ] The export contains pegs, attempt history, settings and a schema version
-- [ ] Importing a file exported by the same version restores pegs, history and settings
+- [x] Export produces a single JSON file in one action
+- [x] The export contains pegs, attempt history, settings and a schema version
+- [x] Importing a file exported by the same version restores pegs, history and settings
       identically
-- [ ] After a restore, Progress and any strength-derived display match the original state
-- [ ] Import asks for confirmation before replacing anything
-- [ ] The confirmation states both the current peg count and the file's peg count
-- [ ] Declining the confirmation leaves existing data completely untouched
-- [ ] A malformed or non-JSON file is rejected without destroying existing data
-- [ ] A file with an unrecognised schema version is rejected rather than partially applied
+- [x] After a restore, Progress and any strength-derived display match the original state
+- [x] Import asks for confirmation before replacing anything
+- [x] The confirmation states both the current peg count and the file's peg count
+- [x] Declining the confirmation leaves existing data completely untouched
+- [x] A malformed or non-JSON file is rejected without destroying existing data
+- [x] A file with an unrecognised schema version is rejected rather than partially applied
+
+## Comments
+
+**Implemented.** Export is a single JSON file holding pegs, attempts, settings and the schema version. Import replaces everything, gated on a confirmation naming both peg counts in both senses - "7 pegs, 5 of them complete" - after a review found it counting something Setup did not. Malformed files and unrecognised schema versions are refused outright.
