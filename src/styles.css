@@ -131,9 +131,29 @@ main {
    the inputs needed - and authoring a hundred pegs should not be cramped. */
 .peg-table {
   width: 100%;
+  min-width: 44rem;
   table-layout: fixed;
   border-collapse: collapse;
+}
+
+.peg-table-scroll {
   margin-top: 1rem;
+}
+
+/*
+ * Setup is desktop-first by design: authoring happens in long sittings at a
+ * desk, and the spec says the layout should not be distorted to prevent it
+ * being cramped on a phone. Below the width the table needs, it scrolls
+ * sideways rather than crushing three inputs into forty pixels each.
+ *
+ * The scroll container is confined to this breakpoint on purpose - it would
+ * otherwise become a scroll container on every screen and take the sticky
+ * column headers with it, which are worth more at a desk than the scrolling is.
+ */
+@media (max-width: 44rem) {
+  .peg-table-scroll {
+    overflow-x: auto;
+  }
 }
 
 .peg-table th,

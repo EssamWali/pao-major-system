@@ -75,7 +75,8 @@ export function Setup({
         <JumpToPeg onJump={focusPeg} />
       </div>
 
-      <table className="peg-table" aria-label="Your PAO System">
+      <div className="peg-table-scroll">
+        <table className="peg-table" aria-label="Your PAO System">
         <thead>
           <tr>
             <th scope="col">Number</th>
@@ -99,7 +100,8 @@ export function Setup({
             />
           ))}
         </tbody>
-      </table>
+        </table>
+      </div>
     </section>
   )
 }
