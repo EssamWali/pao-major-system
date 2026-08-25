@@ -77,18 +77,20 @@ describe('ending a training session', () => {
     const user = userEvent.setup()
     await startDrilling(user)
 
-    await drillOne(user)
-    await drillOne(user)
-    await drillOne(user)
+    // Only consecutive repeats are forbidden, so four drills may well revisit a
+    // peg. What the summary must report is how many distinct pegs were seen.
+    const drilled = new Set<string>()
+    for (let round = 0; round < 4; round += 1) {
+      drilled.add(await drillOne(user))
+    }
     await endTraining(user)
-    expect(screen.getByText(/3 pegs/i)).toBeInTheDocument()
+    expect(screen.getByText(`You drilled ${drilled.size} pegs.`)).toBeInTheDocument()
 
     await startNewSession(user)
     await drillOne(user)
     await endTraining(user)
 
-    expect(screen.getByText(/1 peg\b/i)).toBeInTheDocument()
-    expect(screen.queryByText(/4 pegs/i)).not.toBeInTheDocument()
+    expect(screen.getByText('You drilled 1 peg.')).toBeInTheDocument()
   })
 
   it('reports hits and misses per slot type', async () => {
