@@ -1,16 +1,24 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { PEGS_TO_UNLOCK, chooseNextPeg, pegsUntilUnlock } from '../core/drill'
 import { matchesAnswer } from '../core/normalize'
 import { EMPTY_PEG, SLOTS, SLOT_LABELS, type Peg, type PegBook, type PegKey, type Slot } from '../core/pegs'
 import { CommittingInput } from '../components/CommittingInput'
 import type { Grades } from '../core/attempts'
+import type { SessionSummary as Summary, TrainingSession } from '../core/session'
+import { SessionSummary } from './SessionSummary'
 
 type DrillProps = {
   pegs: PegBook
+  session: TrainingSession | null
+  summary: Summary | null
   onGrade: (pegKey: PegKey, grades: Grades, at: string) => void
   onRegrade: (pegKey: PegKey, slot: Slot, at: string, correct: boolean) => void
   onWriteSlot: (pegKey: PegKey, slot: Slot, value: string) => void
+  onStartTraining: () => void
+  onEndTraining: () => void
 }
+
+type DrillLoopProps = Omit<DrillProps, 'session' | 'summary' | 'onStartTraining'>
 
 type Answers = Record<Slot, string>
 
@@ -23,20 +31,40 @@ type Reveal = {
   at: string
 }
 
-export function Drill({ pegs, onGrade, onRegrade, onWriteSlot }: DrillProps) {
+export function Drill({
+  pegs,
+  session,
+  summary,
+  onGrade,
+  onRegrade,
+  onWriteSlot,
+  onStartTraining,
+  onEndTraining,
+}: DrillProps) {
   const toGo = pegsUntilUnlock(pegs)
+  const unlocked = toGo === 0
+  const running = session !== null
+
+  // A Training Session begins the moment there is something to drill, and ends
+  // only when the user says so.
+  useEffect(() => {
+    if (unlocked && !running && summary === null) onStartTraining()
+  }, [unlocked, running, summary, onStartTraining])
 
   return (
     <section className="drill" aria-labelledby="drill-heading">
       <h2 id="drill-heading">Drill</h2>
-      {toGo > 0 ? (
-        <DrillLock toGo={toGo} />
-      ) : (
+      {!unlocked && <DrillLock toGo={toGo} />}
+      {unlocked && summary !== null && (
+        <SessionSummary summary={summary} onStartNewSession={onStartTraining} />
+      )}
+      {unlocked && summary === null && running && (
         <DrillLoop
           pegs={pegs}
           onGrade={onGrade}
           onRegrade={onRegrade}
           onWriteSlot={onWriteSlot}
+          onEndTraining={onEndTraining}
         />
       )}
     </section>
@@ -56,7 +84,7 @@ function DrillLock({ toGo }: { toGo: number }) {
   )
 }
 
-function DrillLoop({ pegs, onGrade, onRegrade, onWriteSlot }: DrillProps) {
+function DrillLoop({ pegs, onGrade, onRegrade, onWriteSlot, onEndTraining }: DrillLoopProps) {
   const [pegKey, setPegKey] = useState<PegKey | null>(() => chooseNextPeg(pegs, null))
   const [answers, setAnswers] = useState<Answers>(NO_ANSWERS)
   const [reveal, setReveal] = useState<Reveal | null>(null)
@@ -138,6 +166,11 @@ function DrillLoop({ pegs, onGrade, onRegrade, onWriteSlot }: DrillProps) {
           </button>
         </div>
       )}
+
+      {/* The session length is the user's to choose; nothing else ends it. */}
+      <button type="button" className="end-training" onClick={onEndTraining}>
+        End training
+      </button>
     </div>
   )
 }

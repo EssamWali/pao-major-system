@@ -368,3 +368,64 @@ main {
   padding: 0.3rem 0.4rem;
   font-weight: 600;
 }
+
+.end-training {
+  margin-top: 0.75rem;
+  background: transparent;
+  border-style: dashed;
+  color: var(--ink-soft);
+}
+
+.session-summary {
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+}
+
+.session-count {
+  margin: 0;
+  font-size: 1.15rem;
+}
+
+.session-tally {
+  border-collapse: collapse;
+  width: 100%;
+}
+
+.session-tally th,
+.session-tally td {
+  padding: 0.35rem 0.5rem;
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+  font-variant-numeric: tabular-nums;
+}
+
+.session-tally thead th {
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--ink-soft);
+}
+
+.session-summary h4 {
+  margin: 0.5rem 0 0;
+  font-size: 0.85rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--ink-soft);
+}
+
+.session-changes {
+  margin: 0;
+  padding-left: 1.1rem;
+}
+
+.session-change-peg {
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+}
+
+.session-no-change {
+  margin: 0;
+  color: var(--ink-soft);
+}

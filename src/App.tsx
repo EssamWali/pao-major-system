@@ -4,6 +4,12 @@ import { Setup } from './screens/Setup'
 import { UnreadableDocument } from './screens/UnreadableDocument'
 import { withSlot, type PegKey, type Slot } from './core/pegs'
 import { recordAttempts, regradeAttempt, type Grades } from './core/attempts'
+import {
+  startSession,
+  summarizeSession,
+  type SessionSummary,
+  type TrainingSession,
+} from './core/session'
 import { usePaoDocument } from './usePaoDocument'
 
 /** Three screens do not need a routing library; which one is showing is plain
@@ -19,7 +25,11 @@ const SCREEN_LABELS: Record<Screen, string> = {
 export function App() {
   const pao = usePaoDocument()
   const [screen, setScreen] = useState<Screen>('setup')
+  // A Training Session outlives a detour to Setup: only End Training closes it.
+  const [session, setSession] = useState<TrainingSession | null>(null)
+  const [summary, setSummary] = useState<SessionSummary | null>(null)
   const { update } = pao
+  const attempts = pao.document.attempts
 
   const writeSlot = useCallback(
     (key: PegKey, slot: Slot, value: string) => {
@@ -47,6 +57,17 @@ export function App() {
     },
     [update],
   )
+
+  const startTraining = useCallback(() => {
+    setSummary(null)
+    setSession(startSession(attempts))
+  }, [attempts])
+
+  const endTraining = useCallback(() => {
+    if (session === null) return
+    setSummary(summarizeSession(attempts, session))
+    setSession(null)
+  }, [attempts, session])
 
   function toggleHints(showPhoneticHints: boolean) {
     update((current) => ({ ...current, settings: { ...current.settings, showPhoneticHints } }))
@@ -94,9 +115,13 @@ export function App() {
         {screen === 'drill' && (
           <Drill
             pegs={pao.document.pegs}
+            session={session}
+            summary={summary}
             onGrade={gradeAttempts}
             onRegrade={regrade}
             onWriteSlot={writeSlot}
+            onStartTraining={startTraining}
+            onEndTraining={endTraining}
           />
         )}
       </main>
