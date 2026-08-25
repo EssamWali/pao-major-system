@@ -1,0 +1,173 @@
+:root {
+  color-scheme: light dark;
+  font-family: system-ui, -apple-system, 'Segoe UI', sans-serif;
+  line-height: 1.5;
+
+  --ink: #16181d;
+  --ink-soft: #5c6270;
+  --paper: #fbfbfd;
+  --panel: #ffffff;
+  --line: #d8dbe3;
+  --accent: #3b5bdb;
+  --warn: #9a5b00;
+  --warn-bg: #fff5e0;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --ink: #eceef4;
+    --ink-soft: #a1a7b6;
+    --paper: #14161b;
+    --panel: #1c1f26;
+    --line: #333845;
+    --accent: #8fa5ff;
+    --warn: #ffc46b;
+    --warn-bg: #35291395;
+  }
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--paper);
+  color: var(--ink);
+}
+
+input,
+button,
+select {
+  font: inherit;
+  color: inherit;
+}
+
+input[type='text'] {
+  width: 100%;
+  padding: 0.4rem 0.5rem;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--panel);
+}
+
+input[type='text']:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+button {
+  padding: 0.45rem 0.9rem;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--panel);
+  cursor: pointer;
+}
+
+button:hover:not(:disabled) {
+  border-color: var(--accent);
+}
+
+.app-header {
+  padding: 1rem clamp(1rem, 4vw, 2.5rem) 0;
+}
+
+.app-header h1 {
+  font-size: 1.15rem;
+  margin: 0;
+  letter-spacing: 0.02em;
+}
+
+main {
+  padding: 1rem clamp(1rem, 4vw, 2.5rem) 4rem;
+}
+
+/* Setup is deliberately desktop-first: authoring 100 pegs happens in long
+   sittings at a desk. */
+.setup {
+  max-width: 1200px;
+  margin: 0 auto;
+}
+
+.setup-explanation {
+  max-width: 65ch;
+  color: var(--ink-soft);
+}
+
+.setup-toolbar {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem 1.5rem;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.75rem 0;
+  background: var(--paper);
+  border-bottom: 1px solid var(--line);
+}
+
+.peg-count {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+}
+
+.jump-to-peg {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+}
+
+.jump-to-peg input {
+  width: 4rem;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.peg-table {
+  width: 100%;
+  border-collapse: collapse;
+  margin-top: 1rem;
+}
+
+.peg-table th,
+.peg-table td {
+  padding: 0.25rem 0.5rem;
+  text-align: left;
+  vertical-align: middle;
+}
+
+.peg-table thead th {
+  position: sticky;
+  top: 3.6rem;
+  z-index: 1;
+  background: var(--paper);
+  border-bottom: 1px solid var(--line);
+  font-size: 0.8rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--ink-soft);
+}
+
+.peg-table tbody tr:nth-child(even) {
+  background: color-mix(in srgb, var(--panel) 60%, transparent);
+}
+
+.peg-number {
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+  font-size: 1.05rem;
+  width: 4.5rem;
+  white-space: nowrap;
+}
+
+.unreadable {
+  max-width: 60ch;
+  margin: 2rem auto;
+  padding: 1.5rem;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--panel);
+}
