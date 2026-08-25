@@ -3,6 +3,14 @@ import react from '@vitejs/plugin-react'
 
 export default defineConfig({
   plugins: [react()],
+  server: {
+    watch: {
+      // A screenshot saved into the project while the browser still holds the
+      // file open takes the dev server down with an EBUSY watch error. Nothing
+      // the app is built from is an image, so none of these are worth watching.
+      ignored: ['**/*.png', '**/*.jpg', '**/*.jpeg', '**/*.gif', '**/*.webp', '**/test ss/**'],
+    },
+  },
   test: {
     globals: true,
     environment: 'jsdom',

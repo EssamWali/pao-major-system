@@ -126,8 +126,12 @@ main {
   font-variant-numeric: tabular-nums;
 }
 
+/* Fixed layout so the three slots split the remaining width evenly. Left to
+   size by content, the sounds column's long unbreakable strings took a share
+   the inputs needed - and authoring a hundred pegs should not be cramped. */
 .peg-table {
   width: 100%;
+  table-layout: fixed;
   border-collapse: collapse;
   margin-top: 1rem;
 }
@@ -159,7 +163,7 @@ main {
   font-variant-numeric: tabular-nums;
   font-weight: 700;
   font-size: 1.05rem;
-  width: 4.5rem;
+  width: 4rem;
   white-space: nowrap;
 }
 
@@ -182,10 +186,10 @@ main {
 }
 
 .peg-sounds {
-  width: 13rem;
-  font-size: 0.8rem;
+  width: 11rem;
+  font-size: 0.75rem;
+  line-height: 1.3;
   color: var(--ink-soft);
-  white-space: nowrap;
 }
 
 .sound-group + .sound-group::before {
@@ -329,7 +333,7 @@ main {
 
 .revealed-value {
   font-size: 1.05rem;
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
 }
 
 .revealed-stored .revealed-value {
@@ -343,21 +347,39 @@ main {
   margin-top: 0.3rem;
   font-size: 0.9rem;
   color: var(--ink-soft);
+  white-space: nowrap;
   cursor: pointer;
 }
 
 @media (min-width: 40rem) {
+  /* Placed explicitly: left to auto-placement, "You said" and "Your peg" land
+     in two columns side by side rather than stacked, and the answer column
+     gets narrow enough to break words down the middle. */
   .revealed-slot {
-    grid-template-columns: 6rem 1fr auto;
+    grid-template-columns: 5.5rem minmax(0, 1fr) auto;
+    column-gap: 0.75rem;
     align-items: baseline;
   }
 
   .revealed-slot-name {
-    grid-row: span 2;
+    grid-column: 1;
+    grid-row: 1 / span 2;
+  }
+
+  .revealed-answer {
+    grid-column: 2;
+    grid-row: 1;
+  }
+
+  .revealed-stored {
+    grid-column: 2;
+    grid-row: 2;
   }
 
   .revealed-grade {
-    grid-row: span 2;
+    grid-column: 3;
+    grid-row: 1 / span 2;
+    align-self: center;
     margin-top: 0;
   }
 }
