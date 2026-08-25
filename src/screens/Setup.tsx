@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
+import { memo, useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
 import { findClashes, type SlotClash } from '../core/duplicates'
 import { phoneticHint } from '../core/phonetics'
 import {
@@ -7,6 +7,7 @@ import {
   SLOT_LABELS,
   countDrillablePegs,
   pegAt,
+  type Peg,
   type PegBook,
   type PegKey,
   type Slot,
@@ -73,7 +74,7 @@ export function Setup({ pegs, showPhoneticHints, onWriteSlot, onToggleHints }: S
             <PegRow
               key={key}
               pegKey={key}
-              pegs={pegs}
+              peg={pegAt(pegs, key)}
               showPhoneticHints={showPhoneticHints}
               clashes={clashes[key]}
               onWriteSlot={onWriteSlot}
@@ -119,15 +120,21 @@ function normalizePegKey(wanted: string): PegKey | null {
 
 type PegRowProps = {
   pegKey: PegKey
-  pegs: PegBook
+  peg: Peg
   showPhoneticHints: boolean
   clashes: SlotClash[] | undefined
   onWriteSlot: (key: PegKey, slot: Slot, value: string) => void
 }
 
-function PegRow({ pegKey, pegs, showPhoneticHints, clashes, onWriteSlot }: PegRowProps) {
-  const peg = pegAt(pegs, pegKey)
-
+/** One of a hundred rows: memoized so writing a slot re-renders that row alone
+ *  rather than the whole table. */
+const PegRow = memo(function PegRow({
+  pegKey,
+  peg,
+  showPhoneticHints,
+  clashes,
+  onWriteSlot,
+}: PegRowProps) {
   return (
     <tr>
       <th scope="row" className="peg-number">
@@ -151,7 +158,7 @@ function PegRow({ pegKey, pegs, showPhoneticHints, clashes, onWriteSlot }: PegRo
       ))}
     </tr>
   )
-}
+})
 
 type SlotInputProps = {
   pegKey: PegKey

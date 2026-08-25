@@ -192,3 +192,37 @@ main {
   content: ' · ';
   color: var(--line);
 }
+
+.app-header {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1.5rem;
+  align-items: baseline;
+  justify-content: space-between;
+  border-bottom: 1px solid var(--line);
+  padding-bottom: 0.75rem;
+}
+
+.app-header nav {
+  display: flex;
+  gap: 0.4rem;
+}
+
+.app-header nav button[aria-current='page'] {
+  border-color: var(--accent);
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.drill {
+  max-width: 34rem;
+  margin: 0 auto;
+}
+
+.drill-lock {
+  padding: 1rem;
+  border: 1px dashed var(--line);
+  border-radius: 10px;
+  background: var(--panel);
+  text-align: center;
+}
