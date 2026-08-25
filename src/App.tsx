@@ -1,10 +1,12 @@
 import { useCallback, useState } from 'react'
+import { Backup } from './screens/Backup'
 import { Drill } from './screens/Drill'
 import { Progress } from './screens/Progress'
 import { Setup } from './screens/Setup'
 import { UnreadableDocument } from './screens/UnreadableDocument'
 import { withSlot, type PegKey, type Slot } from './core/pegs'
 import { recordAttempts, regradeAttempt, type Grades } from './core/attempts'
+import type { PaoDocument } from './core/document'
 import {
   startSession,
   summarizeSession,
@@ -78,6 +80,18 @@ export function App() {
     setScreen('setup')
   }, [])
 
+  const { replace } = pao
+  const replaceDocument = useCallback(
+    (next: PaoDocument) => {
+      replace(next)
+      // The restored history is not the one this session was measuring itself
+      // against, so the session it belonged to is over.
+      setSession(null)
+      setSummary(null)
+    },
+    [replace],
+  )
+
   function toggleHints(showPhoneticHints: boolean) {
     update((current) => ({ ...current, settings: { ...current.settings, showPhoneticHints } }))
   }
@@ -137,6 +151,9 @@ export function App() {
         )}
         {screen === 'progress' && <Progress attempts={attempts} onOpenPeg={openPegInSetup} />}
       </main>
+      <footer className="app-footer">
+        <Backup document={pao.document} onReplaceDocument={replaceDocument} />
+      </footer>
     </div>
   )
 }
