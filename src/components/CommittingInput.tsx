@@ -5,7 +5,6 @@ type CommittingInputProps = {
   value: string
   onCommit: (value: string) => void
   className?: string
-  dataAttributes?: Record<string, string>
 }
 
 /**
@@ -14,13 +13,7 @@ type CommittingInputProps = {
  * the drill reveal share it, which is what makes an edit made mid-drill behave
  * exactly like one made on Setup.
  */
-export function CommittingInput({
-  label,
-  value,
-  onCommit,
-  className,
-  dataAttributes,
-}: CommittingInputProps) {
+export function CommittingInput({ label, value, onCommit, className }: CommittingInputProps) {
   const [draft, setDraft] = useState(value)
   const committed = useRef(value)
 
@@ -48,7 +41,6 @@ export function CommittingInput({
       value={draft}
       onChange={(event) => setDraft(event.target.value)}
       onBlur={commit}
-      {...dataAttributes}
     />
   )
 }

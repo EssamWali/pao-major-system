@@ -1,5 +1,5 @@
 import { useMemo } from 'react'
-import type { Attempt } from '../core/document'
+import type { Attempt } from '../core/attempts'
 import { PEG_KEYS, type PegKey } from '../core/pegs'
 import { STRENGTH_LABELS, strengthByPeg, type PegStrength } from '../core/strength'
 

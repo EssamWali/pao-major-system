@@ -1,4 +1,4 @@
-import type { Attempt } from './document'
+import type { Attempt } from './attempts'
 import { PEG_KEYS, SLOTS, type PegKey, type Slot } from './pegs'
 
 /**
@@ -44,9 +44,6 @@ export function strengthByPeg(attempts: Attempt[]): Record<PegKey, PegStrength> 
   for (const key of PEG_KEYS) {
     const history = histories.get(key)
     strengths[key] = history ? strengthOf(history) : 'untried'
-  }
-  for (const [key, history] of histories) {
-    if (!(key in strengths)) strengths[key] = strengthOf(history)
   }
   return strengths
 }

@@ -1,6 +1,6 @@
 import { memo, useEffect, useMemo, useState, type FormEvent } from 'react'
 import { CommittingInput } from '../components/CommittingInput'
-import { findClashes, type SlotClash } from '../core/duplicates'
+import { findDuplicates, type SlotDuplicate } from '../core/duplicates'
 import { phoneticHint } from '../core/phonetics'
 import {
   PEG_KEYS,
@@ -9,13 +9,13 @@ import {
   countDrillablePegs,
   pegAt,
   type Peg,
-  type PegBook,
+  type PaoSystem,
   type PegKey,
   type Slot,
 } from '../core/pegs'
 
 type SetupProps = {
-  pegs: PegBook
+  pegs: PaoSystem
   showPhoneticHints: boolean
   onWriteSlot: (key: PegKey, slot: Slot, value: string) => void
   onToggleHints: (showPhoneticHints: boolean) => void
@@ -23,9 +23,10 @@ type SetupProps = {
   onPegOpened?: () => void
 }
 
+/** A peg is reached by its person, which is the first thing a rewrite needs. */
 function focusPeg(key: PegKey) {
   const input = document.querySelector<HTMLInputElement>(
-    `input[data-peg="${key}"][data-slot="person"]`,
+    `input[aria-label="${SLOT_LABELS.person} for ${key}"]`,
   )
   input?.scrollIntoView?.({ block: 'center' })
   input?.focus()
@@ -40,7 +41,7 @@ export function Setup({
   onPegOpened,
 }: SetupProps) {
   const complete = countDrillablePegs(pegs)
-  const clashes = useMemo(() => findClashes(pegs), [pegs])
+  const duplicates = useMemo(() => findDuplicates(pegs), [pegs])
 
   // Arriving from the Progress grid lands on the peg itself, ready to rewrite.
   useEffect(() => {
@@ -93,7 +94,7 @@ export function Setup({
               pegKey={key}
               peg={pegAt(pegs, key)}
               showPhoneticHints={showPhoneticHints}
-              clashes={clashes[key]}
+              duplicates={duplicates[key]}
               onWriteSlot={onWriteSlot}
             />
           ))}
@@ -139,7 +140,7 @@ type PegRowProps = {
   pegKey: PegKey
   peg: Peg
   showPhoneticHints: boolean
-  clashes: SlotClash[] | undefined
+  duplicates: SlotDuplicate[] | undefined
   onWriteSlot: (key: PegKey, slot: Slot, value: string) => void
 }
 
@@ -149,7 +150,7 @@ const PegRow = memo(function PegRow({
   pegKey,
   peg,
   showPhoneticHints,
-  clashes,
+  duplicates,
   onWriteSlot,
 }: PegRowProps) {
   return (
@@ -167,10 +168,9 @@ const PegRow = memo(function PegRow({
           <CommittingInput
             label={`${SLOT_LABELS[slot]} for ${pegKey}`}
             value={peg[slot]}
-            dataAttributes={{ 'data-peg': pegKey, 'data-slot': slot }}
             onCommit={(value) => onWriteSlot(pegKey, slot, value)}
           />
-          <ClashWarning clash={clashes?.find((candidate) => candidate.slot === slot)} />
+          <DuplicateWarning duplicate={duplicates?.find((candidate) => candidate.slot === slot)} />
         </td>
       ))}
     </tr>
@@ -179,12 +179,12 @@ const PegRow = memo(function PegRow({
 
 /** Advisory, never blocking. A user may deliberately reuse a word, and the tool
  *  does not get a veto - it only names the other number so they can go and look. */
-function ClashWarning({ clash }: { clash: SlotClash | undefined }) {
-  if (!clash) return null
+function DuplicateWarning({ duplicate }: { duplicate: SlotDuplicate | undefined }) {
+  if (!duplicate) return null
 
   return (
-    <p className="clash-warning" role="status">
-      {SLOT_LABELS[clash.slot]} also at {formatKeys(clash.otherKeys)}
+    <p className="duplicate-warning" role="status">
+      {SLOT_LABELS[duplicate.slot]} also at {formatKeys(duplicate.otherKeys)}
     </p>
   )
 }

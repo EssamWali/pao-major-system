@@ -99,7 +99,7 @@ describe('editing a peg from the reveal', () => {
     editRevealed('Object', '')
     await next(user)
 
-    for (let round = 0; round < 15; round += 1) {
+    for (let drill = 0; drill < 15; drill += 1) {
       expect(promptedNumber()).not.toBe(key)
       answerPromptedQuickly()
       await reveal(user)

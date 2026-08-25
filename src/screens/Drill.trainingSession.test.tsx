@@ -40,7 +40,7 @@ async function endTraining(user: User) {
   await user.click(screen.getByRole('button', { name: /end training/i }))
 }
 
-async function startNewSession(user: User) {
+async function startNewTrainingSession(user: User) {
   await user.click(screen.getByRole('button', { name: /new training session/i }))
 }
 
@@ -80,13 +80,13 @@ describe('ending a training session', () => {
     // Only consecutive repeats are forbidden, so four drills may well revisit a
     // peg. What the summary must report is how many distinct pegs were seen.
     const drilled = new Set<string>()
-    for (let round = 0; round < 4; round += 1) {
+    for (let drill = 0; drill < 4; drill += 1) {
       drilled.add(await drillOne(user))
     }
     await endTraining(user)
     expect(screen.getByText(`You drilled ${drilled.size} pegs.`)).toBeInTheDocument()
 
-    await startNewSession(user)
+    await startNewTrainingSession(user)
     await drillOne(user)
     await endTraining(user)
 
@@ -135,7 +135,7 @@ describe('ending a training session', () => {
 
     await drillOne(user, ['object'])
     await endTraining(user)
-    await startNewSession(user)
+    await startNewTrainingSession(user)
     await endTraining(user)
 
     expect(screen.getByText(/0 pegs/i)).toBeInTheDocument()

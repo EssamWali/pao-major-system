@@ -1,5 +1,13 @@
-import type { Attempt } from './document'
 import { SLOTS, type PegKey, type Slot } from './pegs'
+
+/** One graded response to one slot of one peg. Attempts are per slot, never per
+ *  peg: per-slot data cannot be reconstructed from per-peg data later. */
+export type Attempt = {
+  pegKey: PegKey
+  slot: Slot
+  correct: boolean
+  at: string
+}
 
 export type Grades = Record<Slot, boolean>
 
@@ -35,8 +43,4 @@ export function regradeAttempt(
       ? { ...attempt, correct }
       : attempt,
   )
-}
-
-export function attemptsFor(attempts: Attempt[], pegKey: PegKey, slot: Slot): Attempt[] {
-  return attempts.filter((attempt) => attempt.pegKey === pegKey && attempt.slot === slot)
 }

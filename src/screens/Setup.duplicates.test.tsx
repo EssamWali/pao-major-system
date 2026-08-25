@@ -73,7 +73,7 @@ describe('warning about a reused word', () => {
     expect(within(rowFor('87')).getByRole('status')).toHaveTextContent('42')
   })
 
-  it('clears the warning once the clash is resolved', async () => {
+  it('clears the warning once the duplicate is resolved', async () => {
     const user = userEvent.setup()
     render(<App />)
 
@@ -87,7 +87,7 @@ describe('warning about a reused word', () => {
     expect(within(rowFor('42')).queryByRole('status')).not.toBeInTheDocument()
   })
 
-  it('warns on both numbers that hold the clash', async () => {
+  it('warns on both numbers that hold the duplicate', async () => {
     const user = userEvent.setup()
     render(<App />)
 

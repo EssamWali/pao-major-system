@@ -4,16 +4,22 @@ import { Drill } from './screens/Drill'
 import { Progress } from './screens/Progress'
 import { Setup } from './screens/Setup'
 import { UnreadableDocument } from './screens/UnreadableDocument'
-import { withSlot, type PegKey, type Slot } from './core/pegs'
+import type { PegKey, Slot } from './core/pegs'
 import { chooseNextPeg } from './core/drill'
-import { recordAttempts, regradeAttempt, type Grades } from './core/attempts'
-import type { PaoDocument } from './core/document'
+import type { Grades } from './core/attempts'
 import {
-  startSession,
-  summarizeSession,
-  type SessionSummary,
+  recordAttemptsIn,
+  regradeAttemptIn,
+  withSettings,
+  writeSlotIn,
+  type PaoDocument,
+} from './core/document'
+import {
+  startTrainingSession,
+  summarizeTrainingSession,
+  type TrainingSessionSummary,
   type TrainingSession,
-} from './core/session'
+} from './core/trainingSession'
 import { usePaoDocument } from './usePaoDocument'
 
 /** Three screens do not need a routing library; which one is showing is plain
@@ -31,8 +37,8 @@ export function App() {
   const pao = usePaoDocument()
   const [screen, setScreen] = useState<Screen>('setup')
   // A Training Session outlives a detour to Setup: only End Training closes it.
-  const [session, setSession] = useState<TrainingSession | null>(null)
-  const [summary, setSummary] = useState<SessionSummary | null>(null)
+  const [trainingSession, setTrainingSession] = useState<TrainingSession | null>(null)
+  const [summary, setSummary] = useState<TrainingSessionSummary | null>(null)
   // A peg the user asked to go and edit, from the Progress grid.
   const [pegToOpen, setPegToOpen] = useState<PegKey | null>(null)
   // The peg the Drill is currently asking about. It lives here rather than in
@@ -47,8 +53,8 @@ export function App() {
   const pegs = pao.document.pegs
 
   const writeSlot = useCallback(
-    (key: PegKey, slot: Slot, value: string) => {
-      update((current) => ({ ...current, pegs: withSlot(current.pegs, key, slot, value) }))
+    (pegKey: PegKey, slot: Slot, value: string) => {
+      update((current) => writeSlotIn(current, pegKey, slot, value))
     },
     [update],
   )
@@ -61,57 +67,50 @@ export function App() {
   const gradeAttempts = useCallback(
     (pegKey: PegKey, grades: Grades, at: string) => {
       setServedPegAnswered(true)
-      update((current) => ({
-        ...current,
-        attempts: recordAttempts(current.attempts, pegKey, grades, at),
-      }))
+      update((current) => recordAttemptsIn(current, pegKey, grades, at))
     },
     [update],
   )
 
   const regrade = useCallback(
     (pegKey: PegKey, slot: Slot, at: string, correct: boolean) => {
-      update((current) => ({
-        ...current,
-        attempts: regradeAttempt(current.attempts, pegKey, slot, at, correct),
-      }))
+      update((current) => regradeAttemptIn(current, pegKey, slot, at, correct))
     },
     [update],
   )
 
   const startTraining = useCallback(() => {
     setSummary(null)
-    setSession(startSession(attempts))
+    setTrainingSession(startTrainingSession(attempts))
     if (servedPegAnswered) servePeg(chooseNextPeg(pegs, servedPeg))
   }, [attempts, pegs, servedPeg, servedPegAnswered, servePeg])
 
   const endTraining = useCallback(() => {
-    if (session === null) return
-    setSummary(summarizeSession(attempts, session))
-    setSession(null)
-  }, [attempts, session])
+    if (trainingSession === null) return
+    setSummary(summarizeTrainingSession(attempts, trainingSession))
+    setTrainingSession(null)
+  }, [attempts, trainingSession])
 
   const openPegInSetup = useCallback((pegKey: PegKey) => {
     setPegToOpen(pegKey)
     setScreen('setup')
   }, [])
 
-  const { replace } = pao
   const replaceDocument = useCallback(
     (next: PaoDocument) => {
-      replace(next)
+      update(next)
       // The restored history is not the one this session was measuring itself
       // against, so the session it belonged to is over - and the peg it was
       // asking about may not even exist in the document that just arrived.
-      setSession(null)
+      setTrainingSession(null)
       setSummary(null)
       servePeg(null)
     },
-    [replace, servePeg],
+    [update, servePeg],
   )
 
   function toggleHints(showPhoneticHints: boolean) {
-    update((current) => ({ ...current, settings: { ...current.settings, showPhoneticHints } }))
+    update((current) => withSettings(current, { showPhoneticHints }))
   }
 
   if (pao.stored.status === 'unreadable') {
@@ -158,7 +157,7 @@ export function App() {
         {screen === 'drill' && (
           <Drill
             pegs={pegs}
-            session={session}
+            trainingSession={trainingSession}
             summary={summary}
             servedPeg={servedPeg}
             onServePeg={servePeg}

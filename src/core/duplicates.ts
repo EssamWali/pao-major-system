@@ -1,13 +1,13 @@
 import { normalizeAnswer } from './normalize'
-import { PEG_KEYS, SLOTS, type PegBook, type PegKey, type Slot } from './pegs'
+import { PEG_KEYS, SLOTS, type PaoSystem, type PegKey, type Slot } from './pegs'
 
 /** One slot of one peg holding a value that also appears at other numbers. */
-export type SlotClash = {
+export type SlotDuplicate = {
   slot: Slot
   otherKeys: PegKey[]
 }
 
-export type ClashesByPeg = Record<PegKey, SlotClash[]>
+export type DuplicatesByPeg = Record<PegKey, SlotDuplicate[]>
 
 /**
  * Reusing the same person at two numbers is the most reliable way a PAO System
@@ -20,8 +20,8 @@ export type ClashesByPeg = Record<PegKey, SlotClash[]>
  * a warning that fires on resemblance gets ignored, which is worse than no
  * warning at all.
  */
-export function findClashes(pegs: PegBook): ClashesByPeg {
-  const clashes: ClashesByPeg = {}
+export function findDuplicates(pegs: PaoSystem): DuplicatesByPeg {
+  const duplicates: DuplicatesByPeg = {}
 
   for (const slot of SLOTS) {
     const keysByValue = new Map<string, PegKey[]>()
@@ -38,10 +38,10 @@ export function findClashes(pegs: PegBook): ClashesByPeg {
       if (keys.length < 2) continue
       for (const key of keys) {
         const otherKeys = keys.filter((other) => other !== key)
-        clashes[key] = [...(clashes[key] ?? []), { slot, otherKeys }]
+        duplicates[key] = [...(duplicates[key] ?? []), { slot, otherKeys }]
       }
     }
   }
 
-  return clashes
+  return duplicates
 }

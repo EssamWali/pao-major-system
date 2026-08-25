@@ -1,4 +1,7 @@
-import { SLOTS, type PegBook, type PegKey, type Slot } from './pegs'
+import { SLOTS, withSlot, type PaoSystem, type PegKey, type Slot } from './pegs'
+import { recordAttempts, regradeAttempt, type Attempt, type Grades } from './attempts'
+
+export type { Attempt } from './attempts'
 
 /**
  * The persisted document. The schema version is present from the first release
@@ -7,22 +10,13 @@ import { SLOTS, type PegBook, type PegKey, type Slot } from './pegs'
  */
 export const SCHEMA_VERSION = 1
 
-/** One graded response to one slot of one peg. Attempts are per slot, never per
- *  peg: per-slot data cannot be reconstructed from per-peg data later. */
-export type Attempt = {
-  pegKey: PegKey
-  slot: Slot
-  correct: boolean
-  at: string
-}
-
 export type Settings = {
   showPhoneticHints: boolean
 }
 
 export type PaoDocument = {
   schemaVersion: number
-  pegs: PegBook
+  pegs: PaoSystem
   attempts: Attempt[]
   settings: Settings
 }
@@ -83,15 +77,52 @@ export function countPegsIn(document: PaoDocument): number {
   return Object.keys(document.pegs).length
 }
 
+/**
+ * Every change a user can make to their document, as one transform each. They
+ * live here, beside the shape they rewrite, rather than in the component that
+ * happens to call them.
+ */
+export function writeSlotIn(
+  document: PaoDocument,
+  pegKey: PegKey,
+  slot: Slot,
+  value: string,
+): PaoDocument {
+  return { ...document, pegs: withSlot(document.pegs, pegKey, slot, value) }
+}
+
+export function recordAttemptsIn(
+  document: PaoDocument,
+  pegKey: PegKey,
+  grades: Grades,
+  at: string,
+): PaoDocument {
+  return { ...document, attempts: recordAttempts(document.attempts, pegKey, grades, at) }
+}
+
+export function regradeAttemptIn(
+  document: PaoDocument,
+  pegKey: PegKey,
+  slot: Slot,
+  at: string,
+  correct: boolean,
+): PaoDocument {
+  return { ...document, attempts: regradeAttempt(document.attempts, pegKey, slot, at, correct) }
+}
+
+export function withSettings(document: PaoDocument, settings: Partial<Settings>): PaoDocument {
+  return { ...document, settings: { ...document.settings, ...settings } }
+}
+
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value)
 }
 
-function readPegs(raw: unknown): PegBook | null {
+function readPegs(raw: unknown): PaoSystem | null {
   if (raw === undefined) return {}
   if (!isRecord(raw)) return null
 
-  const pegs: PegBook = {}
+  const pegs: PaoSystem = {}
   for (const [key, value] of Object.entries(raw)) {
     if (!isRecord(value)) return null
     const peg = { person: '', action: '', object: '' }

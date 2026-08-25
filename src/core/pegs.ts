@@ -25,9 +25,9 @@ export const SLOT_LABELS: Record<Slot, string> = {
 }
 
 /** Pegs are stored sparsely: a key with no written slots is simply absent. */
-export type PegBook = Record<PegKey, Peg>
+export type PaoSystem = Record<PegKey, Peg>
 
-export function pegAt(pegs: PegBook, key: PegKey): Peg {
+export function pegAt(pegs: PaoSystem, key: PegKey): Peg {
   return pegs[key] ?? EMPTY_PEG
 }
 
@@ -37,17 +37,17 @@ export function isDrillable(peg: Peg | undefined): boolean {
   return SLOTS.every((slot) => peg[slot].trim() !== '')
 }
 
-export function drillablePegKeys(pegs: PegBook): PegKey[] {
+export function drillablePegKeys(pegs: PaoSystem): PegKey[] {
   return PEG_KEYS.filter((key) => isDrillable(pegs[key]))
 }
 
-export function countDrillablePegs(pegs: PegBook): number {
+export function countDrillablePegs(pegs: PaoSystem): number {
   return drillablePegKeys(pegs).length
 }
 
 /** Writing a slot; a peg whose every slot ends up empty is dropped entirely. */
-export function withSlot(pegs: PegBook, key: PegKey, slot: Slot, value: string): PegBook {
-  const next: PegBook = { ...pegs, [key]: { ...pegAt(pegs, key), [slot]: value } }
+export function withSlot(pegs: PaoSystem, key: PegKey, slot: Slot, value: string): PaoSystem {
+  const next: PaoSystem = { ...pegs, [key]: { ...pegAt(pegs, key), [slot]: value } }
   if (SLOTS.every((s) => next[key][s] === '')) {
     delete next[key]
   }

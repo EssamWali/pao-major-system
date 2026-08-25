@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import type { Attempt } from './document'
+import type { Attempt } from './attempts'
 import type { Slot } from './pegs'
 import { pegStrength, strengthByPeg } from './strength'
 

@@ -1,15 +1,15 @@
 import { useEffect, useState } from 'react'
 import { PEGS_TO_UNLOCK, chooseNextPeg, pegsUntilUnlock } from '../core/drill'
 import { matchesAnswer } from '../core/normalize'
-import { EMPTY_PEG, SLOTS, SLOT_LABELS, type Peg, type PegBook, type PegKey, type Slot } from '../core/pegs'
+import { EMPTY_PEG, SLOTS, SLOT_LABELS, type Peg, type PaoSystem, type PegKey, type Slot } from '../core/pegs'
 import { CommittingInput } from '../components/CommittingInput'
 import type { Grades } from '../core/attempts'
-import type { SessionSummary as Summary, TrainingSession } from '../core/session'
-import { SessionSummary } from './SessionSummary'
+import type { TrainingSessionSummary as Summary, TrainingSession } from '../core/trainingSession'
+import { TrainingSessionSummary } from './TrainingSessionSummary'
 
 type DrillProps = {
-  pegs: PegBook
-  session: TrainingSession | null
+  pegs: PaoSystem
+  trainingSession: TrainingSession | null
   summary: Summary | null
   /** The peg being asked about, held above this screen so that stepping over
    *  to Setup and back neither loses the question nor forgets which peg was
@@ -23,7 +23,7 @@ type DrillProps = {
   onEndTraining: () => void
 }
 
-type DrillLoopProps = Omit<DrillProps, 'session' | 'summary' | 'onStartTraining' | 'onEndTraining'>
+type DrillLoopProps = Omit<DrillProps, 'trainingSession' | 'summary' | 'onStartTraining' | 'onEndTraining'>
 
 type Answers = Record<Slot, string>
 
@@ -38,7 +38,7 @@ type Reveal = {
 
 export function Drill({
   pegs,
-  session,
+  trainingSession,
   summary,
   servedPeg,
   onServePeg,
@@ -50,7 +50,7 @@ export function Drill({
 }: DrillProps) {
   const toGo = pegsUntilUnlock(pegs)
   const unlocked = toGo === 0
-  const running = session !== null
+  const running = trainingSession !== null
 
   // A Training Session begins the moment there is something to drill, and ends
   // only when the user says so.
@@ -63,7 +63,7 @@ export function Drill({
       <h2 id="drill-heading">Drill</h2>
       {/* A session's summary is owed to the user whatever state the pegs are
           in - including when an edit has just re-locked the Drill under it. */}
-      {summary !== null && <SessionSummary summary={summary} onStartNewSession={onStartTraining} />}
+      {summary !== null && <TrainingSessionSummary summary={summary} onStartNewTrainingSession={onStartTraining} />}
       {!unlocked && <DrillLock toGo={toGo} />}
       {unlocked && summary === null && running && (
         <DrillLoop

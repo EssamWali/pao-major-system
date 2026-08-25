@@ -1,4 +1,4 @@
-import type { Attempt } from './document'
+import type { Attempt } from './attempts'
 import { SLOTS, type PegKey, type Slot } from './pegs'
 import { strengthByPeg, type PegStrength } from './strength'
 
@@ -25,19 +25,19 @@ export type StrengthChange = {
   to: PegStrength
 }
 
-export type SessionSummary = {
+export type TrainingSessionSummary = {
   pegsAttempted: number
   perSlot: Record<Slot, SlotTally>
   strengthChanges: StrengthChange[]
 }
 
-export function startSession(attempts: Attempt[]): TrainingSession {
+export function startTrainingSession(attempts: Attempt[]): TrainingSession {
   return { attemptsAtStart: attempts.length, strengthAtStart: strengthByPeg(attempts) }
 }
 
 /** The attempts this session produced. */
-export function attemptsInSession(attempts: Attempt[], session: TrainingSession): Attempt[] {
-  return attempts.slice(session.attemptsAtStart)
+export function attemptsInTrainingSession(attempts: Attempt[], trainingSession: TrainingSession): Attempt[] {
+  return attempts.slice(trainingSession.attemptsAtStart)
 }
 
 /**
@@ -46,8 +46,8 @@ export function attemptsInSession(attempts: Attempt[], session: TrainingSession)
  * the strength changes are what turn a session into visible progress rather
  * than a pile of answers.
  */
-export function summarizeSession(attempts: Attempt[], session: TrainingSession): SessionSummary {
-  const inSession = attemptsInSession(attempts, session)
+export function summarizeTrainingSession(attempts: Attempt[], trainingSession: TrainingSession): TrainingSessionSummary {
+  const inSession = attemptsInTrainingSession(attempts, trainingSession)
 
   const perSlot = Object.fromEntries(
     SLOTS.map((slot) => [slot, { hits: 0, misses: 0 }]),
@@ -64,7 +64,7 @@ export function summarizeSession(attempts: Attempt[], session: TrainingSession):
   const now = strengthByPeg(attempts)
   const strengthChanges: StrengthChange[] = []
   for (const pegKey of [...pegsAttempted].sort()) {
-    const from = session.strengthAtStart[pegKey] ?? 'untried'
+    const from = trainingSession.strengthAtStart[pegKey] ?? 'untried'
     const to = now[pegKey] ?? 'untried'
     if (from !== to) strengthChanges.push({ pegKey, from, to })
   }

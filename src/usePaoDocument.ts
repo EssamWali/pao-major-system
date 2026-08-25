@@ -1,11 +1,11 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type Dispatch, type SetStateAction } from 'react'
 import { emptyDocument, type PaoDocument } from './core/document'
 import { loadDocument, saveDocument, type StoredDocument } from './storage/store'
 
 export type PaoDocumentHandle = {
   document: PaoDocument
-  update: (change: (current: PaoDocument) => PaoDocument) => void
-  replace: (document: PaoDocument) => void
+  /** Rewrite the document, either from what it holds now or outright. */
+  update: Dispatch<SetStateAction<PaoDocument>>
   stored: StoredDocument
 }
 
@@ -31,10 +31,5 @@ export function usePaoDocument(): PaoDocumentHandle {
     saveDocument(document)
   }, [document, readable, stored.status])
 
-  return {
-    document,
-    stored,
-    update: (change) => setDocument((current) => change(current)),
-    replace: (next) => setDocument(next),
-  }
+  return { document, stored, update: setDocument }
 }

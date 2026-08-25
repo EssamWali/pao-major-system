@@ -1,24 +1,24 @@
-import type { SessionSummary as Summary } from '../core/session'
+import type { TrainingSessionSummary as Summary } from '../core/trainingSession'
 import { SLOTS, SLOT_LABELS } from '../core/pegs'
 import { STRENGTH_LABELS } from '../core/strength'
 
 type SessionSummaryProps = {
   summary: Summary
-  onStartNewSession: () => void
+  onStartNewTrainingSession: () => void
 }
 
-export function SessionSummary({ summary, onStartNewSession }: SessionSummaryProps) {
+export function TrainingSessionSummary({ summary, onStartNewTrainingSession }: SessionSummaryProps) {
   return (
-    <section className="session-summary" aria-labelledby="session-summary-heading">
-      <h3 id="session-summary-heading">Training session</h3>
+    <section className="training-session-summary" aria-labelledby="training-session-summary-heading">
+      <h3 id="training-session-summary-heading">Training session</h3>
 
-      <p className="session-count">
+      <p className="training-session-count">
         You drilled {summary.pegsAttempted} {summary.pegsAttempted === 1 ? 'peg' : 'pegs'}.
       </p>
 
       {/* Per slot, so the user can see whether it is people, actions or objects
           that let them down. */}
-      <table className="session-tally" aria-label="Hits and misses per slot">
+      <table className="training-session-tally" aria-label="Hits and misses per slot">
         <thead>
           <tr>
             <th scope="col">Slot</th>
@@ -38,14 +38,14 @@ export function SessionSummary({ summary, onStartNewSession }: SessionSummaryPro
       </table>
 
       {summary.strengthChanges.length === 0 ? (
-        <p className="session-no-change">No peg changed strength this session.</p>
+        <p className="training-session-no-change">No peg changed strength this session.</p>
       ) : (
         <>
-          <h4 id="session-changes-heading">Pegs that changed strength</h4>
-          <ul className="session-changes" aria-labelledby="session-changes-heading">
+          <h4 id="training-session-changes-heading">Pegs that changed strength</h4>
+          <ul className="training-session-changes" aria-labelledby="training-session-changes-heading">
             {summary.strengthChanges.map((change) => (
               <li key={change.pegKey}>
-                <span className="session-change-peg">{change.pegKey}</span>{' '}
+                <span className="training-session-change-peg">{change.pegKey}</span>{' '}
                 {STRENGTH_LABELS[change.from]} &rarr; {STRENGTH_LABELS[change.to]}
               </li>
             ))}
@@ -53,7 +53,7 @@ export function SessionSummary({ summary, onStartNewSession }: SessionSummaryPro
         </>
       )}
 
-      <button type="button" onClick={onStartNewSession}>
+      <button type="button" onClick={onStartNewTrainingSession}>
         Start a new training session
       </button>
     </section>
