@@ -28,10 +28,12 @@ Progress is designed mobile-first, so the user can check their state wherever th
 - [x] A peg's colour reflects its weakest slot
 - [x] Colours update after a drill without requiring a reload
 - [x] Clicking a cell lands on that peg in Setup, ready to edit
-- [ ] The grid is usable on a narrow phone-sized viewport
+- [x] The grid is usable on a narrow phone-sized viewport
 
 ## Comments
 
 **Implemented.** Each cell names its strength in its accessible label as well as colouring it, so the four states never depend on telling colours apart. Picking a cell lands on that peg in Setup with its person focused.
 
-The narrow-viewport criterion is left unticked: the layout is written mobile-first in CSS, but jsdom has no layout engine, so nothing in the suite actually proves it. It wants a look in a real browser.
+Checked in Chrome at 375px: both digits sit inside each cell, the cells stay
+square, the grid fits the viewport without scrolling sideways, and the four
+colours read apart from one another.
