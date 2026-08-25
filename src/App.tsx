@@ -92,7 +92,12 @@ export function App() {
           />
         )}
         {screen === 'drill' && (
-          <Drill pegs={pao.document.pegs} onGrade={gradeAttempts} onRegrade={regrade} />
+          <Drill
+            pegs={pao.document.pegs}
+            onGrade={gradeAttempts}
+            onRegrade={regrade}
+            onWriteSlot={writeSlot}
+          />
         )}
       </main>
     </div>

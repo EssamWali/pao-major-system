@@ -1,13 +1,15 @@
 import { useState } from 'react'
 import { PEGS_TO_UNLOCK, chooseNextPeg, pegsUntilUnlock } from '../core/drill'
 import { matchesAnswer } from '../core/normalize'
-import { SLOTS, SLOT_LABELS, pegAt, type Peg, type PegBook, type PegKey, type Slot } from '../core/pegs'
+import { EMPTY_PEG, SLOTS, SLOT_LABELS, type Peg, type PegBook, type PegKey, type Slot } from '../core/pegs'
+import { CommittingInput } from '../components/CommittingInput'
 import type { Grades } from '../core/attempts'
 
 type DrillProps = {
   pegs: PegBook
   onGrade: (pegKey: PegKey, grades: Grades, at: string) => void
   onRegrade: (pegKey: PegKey, slot: Slot, at: string, correct: boolean) => void
+  onWriteSlot: (pegKey: PegKey, slot: Slot, value: string) => void
 }
 
 type Answers = Record<Slot, string>
@@ -21,7 +23,7 @@ type Reveal = {
   at: string
 }
 
-export function Drill({ pegs, onGrade, onRegrade }: DrillProps) {
+export function Drill({ pegs, onGrade, onRegrade, onWriteSlot }: DrillProps) {
   const toGo = pegsUntilUnlock(pegs)
 
   return (
@@ -30,7 +32,12 @@ export function Drill({ pegs, onGrade, onRegrade }: DrillProps) {
       {toGo > 0 ? (
         <DrillLock toGo={toGo} />
       ) : (
-        <DrillLoop pegs={pegs} onGrade={onGrade} onRegrade={onRegrade} />
+        <DrillLoop
+          pegs={pegs}
+          onGrade={onGrade}
+          onRegrade={onRegrade}
+          onWriteSlot={onWriteSlot}
+        />
       )}
     </section>
   )
@@ -49,23 +56,18 @@ function DrillLock({ toGo }: { toGo: number }) {
   )
 }
 
-function DrillLoop({ pegs, onGrade, onRegrade }: DrillProps) {
+function DrillLoop({ pegs, onGrade, onRegrade, onWriteSlot }: DrillProps) {
   const [pegKey, setPegKey] = useState<PegKey | null>(() => chooseNextPeg(pegs, null))
   const [answers, setAnswers] = useState<Answers>(NO_ANSWERS)
   const [reveal, setReveal] = useState<Reveal | null>(null)
 
-  // An inline edit can empty a slot and drop the peg out of the drill entirely.
-  const servable = pegKey !== null && pegs[pegKey] !== undefined
-  const current = servable ? pegAt(pegs, pegKey) : null
-  if (!servable) {
-    const replacement = chooseNextPeg(pegs, pegKey)
-    if (replacement !== pegKey) {
-      setPegKey(replacement)
-      setAnswers(NO_ANSWERS)
-      setReveal(null)
-    }
+  if (pegKey === null) {
     return <p className="drill-lock">No Drillable pegs left to serve.</p>
   }
+
+  // An inline edit can empty a slot, or the whole peg. The prompt stays put
+  // until the user moves on; the next choice simply will not include it.
+  const current: Peg = pegs[pegKey] ?? EMPTY_PEG
 
   function revealPeg(peg: Peg) {
     const grades = Object.fromEntries(
@@ -100,7 +102,7 @@ function DrillLoop({ pegs, onGrade, onRegrade }: DrillProps) {
           className="drill-answers"
           onSubmit={(event) => {
             event.preventDefault()
-            revealPeg(current!)
+            revealPeg(current)
           }}
         >
           {SLOTS.map((slot) => (
@@ -124,9 +126,11 @@ function DrillLoop({ pegs, onGrade, onRegrade }: DrillProps) {
               key={slot}
               slot={slot}
               answer={answers[slot]}
-              stored={current![slot]}
+              pegKey={pegKey}
+              stored={current[slot]}
               correct={reveal.grades[slot]}
               onRegrade={(correct) => regrade(slot, correct)}
+              onWriteSlot={onWriteSlot}
             />
           ))}
           <button type="button" onClick={nextPeg}>
@@ -140,15 +144,33 @@ function DrillLoop({ pegs, onGrade, onRegrade }: DrillProps) {
 
 type RevealedSlotProps = {
   slot: Slot
+  pegKey: PegKey
   answer: string
   stored: string
   correct: boolean
   onRegrade: (correct: boolean) => void
+  onWriteSlot: (pegKey: PegKey, slot: Slot, value: string) => void
 }
 
-/** The user's answer beside the stored peg, with a pre-filled verdict that is
- *  always theirs to overrule. */
-function RevealedSlot({ slot, answer, stored, correct, onRegrade }: RevealedSlotProps) {
+/**
+ * The user's answer beside the stored peg, with a pre-filled verdict that is
+ * always theirs to overrule.
+ *
+ * The stored word is editable here because the drill is precisely where a bad
+ * peg is discovered. If fixing it meant finding row 88 of a hundred-row table
+ * and finding the way back, the user would shrug and carry on failing that peg
+ * indefinitely. The edit does not touch the peg's attempts: a visible
+ * discontinuity the user can explain beats history that quietly vanishes.
+ */
+function RevealedSlot({
+  slot,
+  pegKey,
+  answer,
+  stored,
+  correct,
+  onRegrade,
+  onWriteSlot,
+}: RevealedSlotProps) {
   return (
     <div
       className={`revealed-slot ${correct ? 'is-correct' : 'is-incorrect'}`}
@@ -164,7 +186,12 @@ function RevealedSlot({ slot, answer, stored, correct, onRegrade }: RevealedSlot
       </p>
       <p className="revealed-stored">
         <span className="revealed-label">Your peg</span>
-        <span className="revealed-value">{stored}</span>
+        <CommittingInput
+          className="revealed-edit"
+          label={`Edit ${SLOT_LABELS[slot]} for ${pegKey}`}
+          value={stored}
+          onCommit={(value) => onWriteSlot(pegKey, slot, value)}
+        />
       </p>
       <label className="revealed-grade">
         <input

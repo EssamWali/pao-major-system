@@ -1,4 +1,5 @@
-import { memo, useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
+import { memo, useMemo, useState, type FormEvent } from 'react'
+import { CommittingInput } from '../components/CommittingInput'
 import { findClashes, type SlotClash } from '../core/duplicates'
 import { phoneticHint } from '../core/phonetics'
 import {
@@ -147,11 +148,11 @@ const PegRow = memo(function PegRow({
       )}
       {SLOTS.map((slot) => (
         <td key={slot}>
-          <SlotInput
-            pegKey={pegKey}
-            slot={slot}
+          <CommittingInput
+            label={`${SLOT_LABELS[slot]} for ${pegKey}`}
             value={peg[slot]}
-            onWrite={(value) => onWriteSlot(pegKey, slot, value)}
+            dataAttributes={{ 'data-peg': pegKey, 'data-slot': slot }}
+            onCommit={(value) => onWriteSlot(pegKey, slot, value)}
           />
           <ClashWarning clash={clashes?.find((candidate) => candidate.slot === slot)} />
         </td>
@@ -159,57 +160,6 @@ const PegRow = memo(function PegRow({
     </tr>
   )
 })
-
-type SlotInputProps = {
-  pegKey: PegKey
-  slot: Slot
-  value: string
-  onWrite: (value: string) => void
-}
-
-/** Holds a draft while the user types and commits it when they leave the field,
- *  so writing a peg never needs an explicit save. */
-function SlotInput({ pegKey, slot, value, onWrite }: SlotInputProps) {
-  const [draft, setDraft] = useState(value)
-  const committed = useRef(value)
-
-  useEffect(() => {
-    if (value !== committed.current) {
-      committed.current = value
-      setDraft(value)
-    }
-  }, [value])
-
-  function commit() {
-    const written = draft.trim()
-    if (written === committed.current) return
-    committed.current = written
-    setDraft(written)
-    onWrite(written)
-  }
-
-  return (
-    <input
-      type="text"
-      data-peg={pegKey}
-      data-slot={slot}
-      aria-label={`${SLOT_LABELS[slot]} for ${pegKey}`}
-      value={draft}
-      onChange={(event) => setDraft(event.target.value)}
-      onBlur={commit}
-    />
-  )
-}
-
-/** Display-only help so the user need not keep a phonetics chart in another tab.
- *  Never validated against what they type, never stored. See ADR 0001. */
-function PhoneticHint({ pegKey }: { pegKey: PegKey }) {
-  const sounds = phoneticHint(pegKey)
-    .map((group) => group.join('/'))
-    .join(' \u00b7 ')
-
-  return <span>{sounds}</span>
-}
 
 /** Advisory, never blocking. A user may deliberately reuse a word, and the tool
  *  does not get a veto - it only names the other number so they can go and look. */
@@ -226,4 +176,14 @@ function ClashWarning({ clash }: { clash: SlotClash | undefined }) {
 function formatKeys(keys: PegKey[]): string {
   if (keys.length === 1) return keys[0]
   return `${keys.slice(0, -1).join(', ')} and ${keys[keys.length - 1]}`
+}
+
+/** Display-only help so the user need not keep a phonetics chart in another tab.
+ *  Never validated against what they type, never stored. See ADR 0001. */
+function PhoneticHint({ pegKey }: { pegKey: PegKey }) {
+  const sounds = phoneticHint(pegKey)
+    .map((group) => group.join('/'))
+    .join(' \u00b7 ')
+
+  return <span>{sounds}</span>
 }

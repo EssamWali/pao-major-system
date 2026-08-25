@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { render, screen } from '@testing-library/react'
+import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { App } from '../App'
 import { writeDrillablePegs, writeSlot } from '../test/authoring'
@@ -73,10 +73,10 @@ describe('the drill loop', () => {
     const action = screen.getByRole('group', { name: 'Action' })
     const object = screen.getByRole('group', { name: 'Object' })
 
-    expect(person).toHaveTextContent(`person ${key}`)
-    expect(object).toHaveTextContent(`object ${key}`)
+    expect(within(person).getByLabelText(/edit person/i)).toHaveValue(`person ${key}`)
+    expect(within(object).getByLabelText(/edit object/i)).toHaveValue(`object ${key}`)
     // The stored word and what the user actually said, side by side.
-    expect(action).toHaveTextContent(`action ${key}`)
+    expect(within(action).getByLabelText(/edit action/i)).toHaveValue(`action ${key}`)
     expect(action).toHaveTextContent('wrong guess')
   })
 

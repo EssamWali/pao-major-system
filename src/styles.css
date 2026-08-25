@@ -361,3 +361,10 @@ main {
     margin-top: 0;
   }
 }
+
+.revealed-edit {
+  flex: 1;
+  min-width: 0;
+  padding: 0.3rem 0.4rem;
+  font-weight: 600;
+}
