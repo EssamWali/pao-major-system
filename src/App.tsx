@@ -5,6 +5,7 @@ import { Progress } from './screens/Progress'
 import { Setup } from './screens/Setup'
 import { UnreadableDocument } from './screens/UnreadableDocument'
 import { withSlot, type PegKey, type Slot } from './core/pegs'
+import { chooseNextPeg } from './core/drill'
 import { recordAttempts, regradeAttempt, type Grades } from './core/attempts'
 import type { PaoDocument } from './core/document'
 import {
@@ -34,8 +35,16 @@ export function App() {
   const [summary, setSummary] = useState<SessionSummary | null>(null)
   // A peg the user asked to go and edit, from the Progress grid.
   const [pegToOpen, setPegToOpen] = useState<PegKey | null>(null)
+  // The peg the Drill is currently asking about. It lives here rather than in
+  // the Drill so that stepping over to Setup and back keeps the question, and
+  // so the peg just answered is still known when the next one is chosen.
+  const [servedPeg, setServedPeg] = useState<PegKey | null>(null)
+  // Whether the peg on show has already been graded. A new Training Session
+  // must never open on a peg the last one just answered.
+  const [servedPegAnswered, setServedPegAnswered] = useState(false)
   const { update } = pao
   const attempts = pao.document.attempts
+  const pegs = pao.document.pegs
 
   const writeSlot = useCallback(
     (key: PegKey, slot: Slot, value: string) => {
@@ -44,8 +53,14 @@ export function App() {
     [update],
   )
 
+  const servePeg = useCallback((pegKey: PegKey | null) => {
+    setServedPeg(pegKey)
+    setServedPegAnswered(false)
+  }, [])
+
   const gradeAttempts = useCallback(
     (pegKey: PegKey, grades: Grades, at: string) => {
+      setServedPegAnswered(true)
       update((current) => ({
         ...current,
         attempts: recordAttempts(current.attempts, pegKey, grades, at),
@@ -67,7 +82,8 @@ export function App() {
   const startTraining = useCallback(() => {
     setSummary(null)
     setSession(startSession(attempts))
-  }, [attempts])
+    if (servedPegAnswered) servePeg(chooseNextPeg(pegs, servedPeg))
+  }, [attempts, pegs, servedPeg, servedPegAnswered, servePeg])
 
   const endTraining = useCallback(() => {
     if (session === null) return
@@ -85,11 +101,13 @@ export function App() {
     (next: PaoDocument) => {
       replace(next)
       // The restored history is not the one this session was measuring itself
-      // against, so the session it belonged to is over.
+      // against, so the session it belonged to is over - and the peg it was
+      // asking about may not even exist in the document that just arrived.
       setSession(null)
       setSummary(null)
+      servePeg(null)
     },
-    [replace],
+    [replace, servePeg],
   )
 
   function toggleHints(showPhoneticHints: boolean) {
@@ -129,7 +147,7 @@ export function App() {
       <main>
         {screen === 'setup' && (
           <Setup
-            pegs={pao.document.pegs}
+            pegs={pegs}
             showPhoneticHints={pao.document.settings.showPhoneticHints}
             onWriteSlot={writeSlot}
             onToggleHints={toggleHints}
@@ -139,9 +157,11 @@ export function App() {
         )}
         {screen === 'drill' && (
           <Drill
-            pegs={pao.document.pegs}
+            pegs={pegs}
             session={session}
             summary={summary}
+            servedPeg={servedPeg}
+            onServePeg={servePeg}
             onGrade={gradeAttempts}
             onRegrade={regrade}
             onWriteSlot={writeSlot}

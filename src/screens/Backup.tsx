@@ -7,6 +7,7 @@ import {
   type PaoDocument,
   type ParseFailure,
 } from '../core/document'
+import { countDrillablePegs } from '../core/pegs'
 
 type BackupProps = {
   document: PaoDocument
@@ -105,8 +106,8 @@ export function Backup({ document, onReplaceDocument }: BackupProps) {
 
       {pending !== null && (
         <ReplaceConfirmation
-          currentPegs={countPegsIn(document)}
-          filePegs={countPegsIn(pending.document)}
+          current={pegCountOf(document)}
+          file={pegCountOf(pending.document)}
           fileName={pending.fileName}
           onReplace={replaceEverything}
           onCancel={cancel}
@@ -116,9 +117,15 @@ export function Backup({ document, onReplaceDocument }: BackupProps) {
   )
 }
 
+/** How much work a document holds, in both the senses a user might mean. */
+type PegCount = {
+  written: number
+  complete: number
+}
+
 type ReplaceConfirmationProps = {
-  currentPegs: number
-  filePegs: number
+  current: PegCount
+  file: PegCount
   fileName: string
   onReplace: () => void
   onCancel: () => void
@@ -135,8 +142,8 @@ type ReplaceConfirmationProps = {
  * correctly; "Are you sure?" is not.
  */
 function ReplaceConfirmation({
-  currentPegs,
-  filePegs,
+  current,
+  file,
   fileName,
   onReplace,
   onCancel,
@@ -150,8 +157,8 @@ function ReplaceConfirmation({
     >
       <h3 id="backup-confirm-heading">Replace your PAO System?</h3>
       <p>
-        You have {pegCount(currentPegs)}. The file {fileName} has {pegCount(filePegs)}. Importing
-        replaces everything you have now, including your attempt history. This cannot be undone.
+        You have {describe(current)}. The file {fileName} has {describe(file)}. Importing replaces
+        everything you have now, including your attempt history. This cannot be undone.
       </p>
       <div className="backup-confirm-actions">
         <button type="button" onClick={onReplace}>
@@ -174,8 +181,17 @@ function readText(file: File): Promise<string> {
   })
 }
 
-function pegCount(count: number): string {
-  return `${count} ${count === 1 ? 'peg' : 'pegs'}`
+function pegCountOf(document: PaoDocument): PegCount {
+  return { written: countPegsIn(document), complete: countDrillablePegs(document.pegs) }
+}
+
+/**
+ * Setup counts complete pegs, but a half-written peg is still work an import
+ * would destroy. Saying both is what makes this a question the user can answer
+ * correctly, which "Are you sure?" never is.
+ */
+function describe({ written, complete }: PegCount): string {
+  return `${written} ${written === 1 ? 'peg' : 'pegs'}, ${complete} of them complete`
 }
 
 function describeFailure(failure: ParseFailure): string {

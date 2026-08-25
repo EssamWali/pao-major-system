@@ -11,6 +11,11 @@ type DrillProps = {
   pegs: PegBook
   session: TrainingSession | null
   summary: Summary | null
+  /** The peg being asked about, held above this screen so that stepping over
+   *  to Setup and back neither loses the question nor forgets which peg was
+   *  just answered. */
+  servedPeg: PegKey | null
+  onServePeg: (pegKey: PegKey | null) => void
   onGrade: (pegKey: PegKey, grades: Grades, at: string) => void
   onRegrade: (pegKey: PegKey, slot: Slot, at: string, correct: boolean) => void
   onWriteSlot: (pegKey: PegKey, slot: Slot, value: string) => void
@@ -18,7 +23,7 @@ type DrillProps = {
   onEndTraining: () => void
 }
 
-type DrillLoopProps = Omit<DrillProps, 'session' | 'summary' | 'onStartTraining'>
+type DrillLoopProps = Omit<DrillProps, 'session' | 'summary' | 'onStartTraining' | 'onEndTraining'>
 
 type Answers = Record<Slot, string>
 
@@ -35,6 +40,8 @@ export function Drill({
   pegs,
   session,
   summary,
+  servedPeg,
+  onServePeg,
   onGrade,
   onRegrade,
   onWriteSlot,
@@ -54,18 +61,28 @@ export function Drill({
   return (
     <section className="drill" aria-labelledby="drill-heading">
       <h2 id="drill-heading">Drill</h2>
+      {/* A session's summary is owed to the user whatever state the pegs are
+          in - including when an edit has just re-locked the Drill under it. */}
+      {summary !== null && <SessionSummary summary={summary} onStartNewSession={onStartTraining} />}
       {!unlocked && <DrillLock toGo={toGo} />}
-      {unlocked && summary !== null && (
-        <SessionSummary summary={summary} onStartNewSession={onStartTraining} />
-      )}
       {unlocked && summary === null && running && (
         <DrillLoop
           pegs={pegs}
+          servedPeg={servedPeg}
+          onServePeg={onServePeg}
           onGrade={onGrade}
           onRegrade={onRegrade}
           onWriteSlot={onWriteSlot}
-          onEndTraining={onEndTraining}
         />
+      )}
+
+      {/* The session length is the user's to choose, and nothing else ends it -
+          not even an edit that drops the system back below five Drillable pegs
+          and re-locks the Drill around an open session. */}
+      {running && (
+        <button type="button" className="end-training" onClick={onEndTraining}>
+          End training
+        </button>
       )}
     </section>
   )
@@ -84,13 +101,19 @@ function DrillLock({ toGo }: { toGo: number }) {
   )
 }
 
-function DrillLoop({ pegs, onGrade, onRegrade, onWriteSlot, onEndTraining }: DrillLoopProps) {
-  const [pegKey, setPegKey] = useState<PegKey | null>(() => chooseNextPeg(pegs, null))
+function DrillLoop({ pegs, servedPeg, onServePeg, onGrade, onRegrade, onWriteSlot }: DrillLoopProps) {
   const [answers, setAnswers] = useState<Answers>(NO_ANSWERS)
   const [reveal, setReveal] = useState<Reveal | null>(null)
+  const pegKey = servedPeg
+
+  // Fills an empty prompt only - never replaces a live one, so an inline edit
+  // that empties the peg cannot pull the question out from under the user.
+  useEffect(() => {
+    if (pegKey === null) onServePeg(chooseNextPeg(pegs, null))
+  }, [pegKey, pegs, onServePeg])
 
   if (pegKey === null) {
-    return <p className="drill-lock">No Drillable pegs left to serve.</p>
+    return <p className="drill-lock">Finding a peg to ask about&hellip;</p>
   }
 
   // An inline edit can empty a slot, or the whole peg. The prompt stays put
@@ -113,7 +136,7 @@ function DrillLoop({ pegs, onGrade, onRegrade, onWriteSlot, onEndTraining }: Dri
   }
 
   function nextPeg() {
-    setPegKey(chooseNextPeg(pegs, pegKey))
+    onServePeg(chooseNextPeg(pegs, pegKey))
     setAnswers(NO_ANSWERS)
     setReveal(null)
   }
@@ -167,10 +190,6 @@ function DrillLoop({ pegs, onGrade, onRegrade, onWriteSlot, onEndTraining }: Dri
         </div>
       )}
 
-      {/* The session length is the user's to choose; nothing else ends it. */}
-      <button type="button" className="end-training" onClick={onEndTraining}>
-        End training
-      </button>
     </div>
   )
 }

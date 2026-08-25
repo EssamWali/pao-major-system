@@ -81,8 +81,11 @@ describe('importing a PAO System', () => {
     await importFile(user, backup)
 
     const confirmation = await screen.findByRole('alertdialog', { name: /replace/i })
-    expect(confirmation).toHaveTextContent(/you have 7 pegs/i)
-    expect(confirmation).toHaveTextContent(/file pao-system\.json has 5 pegs/i)
+    // Setup counts complete pegs; a half-written peg is still work that an
+    // import would destroy. The one dialog that must be answerable correctly
+    // says both, so neither reading of "how many pegs" can mislead.
+    expect(confirmation).toHaveTextContent(/you have 7 pegs, 5 of them complete/i)
+    expect(confirmation).toHaveTextContent(/pao-system\.json has 5 pegs, 5 of them complete/i)
   })
 
   it('leaves everything untouched when the user declines', async () => {
