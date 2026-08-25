@@ -8,5 +8,9 @@ export default defineConfig({
     environment: 'jsdom',
     setupFiles: ['./src/test/setup.ts'],
     css: false,
+    // Seam A drives a hundred-row table through jsdom; some walkthroughs run
+    // twenty drills end to end. The default five seconds is not enough, and a
+    // test that times out mid-walkthrough goes on typing into the next test.
+    testTimeout: 30_000,
   },
 })

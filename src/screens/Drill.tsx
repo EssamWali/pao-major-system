@@ -1,17 +1,37 @@
-import { PEGS_TO_UNLOCK, pegsUntilUnlock } from '../core/drill'
-import type { PegBook } from '../core/pegs'
+import { useState } from 'react'
+import { PEGS_TO_UNLOCK, chooseNextPeg, pegsUntilUnlock } from '../core/drill'
+import { matchesAnswer } from '../core/normalize'
+import { SLOTS, SLOT_LABELS, pegAt, type Peg, type PegBook, type PegKey, type Slot } from '../core/pegs'
+import type { Grades } from '../core/attempts'
 
 type DrillProps = {
   pegs: PegBook
+  onGrade: (pegKey: PegKey, grades: Grades, at: string) => void
+  onRegrade: (pegKey: PegKey, slot: Slot, at: string, correct: boolean) => void
 }
 
-export function Drill({ pegs }: DrillProps) {
+type Answers = Record<Slot, string>
+
+const NO_ANSWERS: Answers = { person: '', action: '', object: '' }
+
+/** The revealed peg, the grades standing against it, and the timestamp the
+ *  attempts were recorded under so an override can find them again. */
+type Reveal = {
+  grades: Grades
+  at: string
+}
+
+export function Drill({ pegs, onGrade, onRegrade }: DrillProps) {
   const toGo = pegsUntilUnlock(pegs)
 
   return (
     <section className="drill" aria-labelledby="drill-heading">
       <h2 id="drill-heading">Drill</h2>
-      {toGo > 0 ? <DrillLock toGo={toGo} /> : <p>Ready to drill.</p>}
+      {toGo > 0 ? (
+        <DrillLock toGo={toGo} />
+      ) : (
+        <DrillLoop pegs={pegs} onGrade={onGrade} onRegrade={onRegrade} />
+      )}
     </section>
   )
 }
@@ -26,5 +46,134 @@ function DrillLock({ toGo }: { toGo: number }) {
     <p className="drill-lock" role="status">
       Complete {PEGS_TO_UNLOCK} pegs to start drilling &mdash; {toGo} to go.
     </p>
+  )
+}
+
+function DrillLoop({ pegs, onGrade, onRegrade }: DrillProps) {
+  const [pegKey, setPegKey] = useState<PegKey | null>(() => chooseNextPeg(pegs, null))
+  const [answers, setAnswers] = useState<Answers>(NO_ANSWERS)
+  const [reveal, setReveal] = useState<Reveal | null>(null)
+
+  // An inline edit can empty a slot and drop the peg out of the drill entirely.
+  const servable = pegKey !== null && pegs[pegKey] !== undefined
+  const current = servable ? pegAt(pegs, pegKey) : null
+  if (!servable) {
+    const replacement = chooseNextPeg(pegs, pegKey)
+    if (replacement !== pegKey) {
+      setPegKey(replacement)
+      setAnswers(NO_ANSWERS)
+      setReveal(null)
+    }
+    return <p className="drill-lock">No Drillable pegs left to serve.</p>
+  }
+
+  function revealPeg(peg: Peg) {
+    const grades = Object.fromEntries(
+      SLOTS.map((slot) => [slot, matchesAnswer(answers[slot], peg[slot])]),
+    ) as Grades
+    const at = new Date().toISOString()
+    setReveal({ grades, at })
+    onGrade(pegKey!, grades, at)
+  }
+
+  function regrade(slot: Slot, correct: boolean) {
+    if (!reveal) return
+    setReveal({ ...reveal, grades: { ...reveal.grades, [slot]: correct } })
+    onRegrade(pegKey!, slot, reveal.at, correct)
+  }
+
+  function nextPeg() {
+    setPegKey(chooseNextPeg(pegs, pegKey))
+    setAnswers(NO_ANSWERS)
+    setReveal(null)
+  }
+
+  return (
+    <div className="drill-loop">
+      <p className="drill-prompt">Recall the peg for</p>
+      {/* No Phonetic Hint anywhere here: for 71 the consonant skeleton would
+          hand the user most of their own answer. */}
+      <h3 className="drill-number">{pegKey}</h3>
+
+      {reveal === null ? (
+        <form
+          className="drill-answers"
+          onSubmit={(event) => {
+            event.preventDefault()
+            revealPeg(current!)
+          }}
+        >
+          {SLOTS.map((slot) => (
+            <p className="drill-answer" key={slot}>
+              <label htmlFor={`drill-${slot}`}>{SLOT_LABELS[slot]}</label>
+              <input
+                id={`drill-${slot}`}
+                type="text"
+                autoComplete="off"
+                value={answers[slot]}
+                onChange={(event) => setAnswers({ ...answers, [slot]: event.target.value })}
+              />
+            </p>
+          ))}
+          <button type="submit">Reveal all three</button>
+        </form>
+      ) : (
+        <div className="drill-reveal">
+          {SLOTS.map((slot) => (
+            <RevealedSlot
+              key={slot}
+              slot={slot}
+              answer={answers[slot]}
+              stored={current![slot]}
+              correct={reveal.grades[slot]}
+              onRegrade={(correct) => regrade(slot, correct)}
+            />
+          ))}
+          <button type="button" onClick={nextPeg}>
+            Next peg
+          </button>
+        </div>
+      )}
+    </div>
+  )
+}
+
+type RevealedSlotProps = {
+  slot: Slot
+  answer: string
+  stored: string
+  correct: boolean
+  onRegrade: (correct: boolean) => void
+}
+
+/** The user's answer beside the stored peg, with a pre-filled verdict that is
+ *  always theirs to overrule. */
+function RevealedSlot({ slot, answer, stored, correct, onRegrade }: RevealedSlotProps) {
+  return (
+    <div
+      className={`revealed-slot ${correct ? 'is-correct' : 'is-incorrect'}`}
+      role="group"
+      aria-label={SLOT_LABELS[slot]}
+    >
+      <p className="revealed-slot-name" aria-hidden="true">
+        {SLOT_LABELS[slot]}
+      </p>
+      <p className="revealed-answer">
+        <span className="revealed-label">You said</span>
+        <span className="revealed-value">{answer.trim() === '' ? '(nothing)' : answer}</span>
+      </p>
+      <p className="revealed-stored">
+        <span className="revealed-label">Your peg</span>
+        <span className="revealed-value">{stored}</span>
+      </p>
+      <label className="revealed-grade">
+        <input
+          type="checkbox"
+          checked={correct}
+          onChange={(event) => onRegrade(event.target.checked)}
+        />
+        {SLOT_LABELS[slot]} correct
+      </label>
+    </div>
   )
 }

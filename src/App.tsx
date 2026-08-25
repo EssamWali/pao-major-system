@@ -3,6 +3,7 @@ import { Drill } from './screens/Drill'
 import { Setup } from './screens/Setup'
 import { UnreadableDocument } from './screens/UnreadableDocument'
 import { withSlot, type PegKey, type Slot } from './core/pegs'
+import { recordAttempts, regradeAttempt, type Grades } from './core/attempts'
 import { usePaoDocument } from './usePaoDocument'
 
 /** Three screens do not need a routing library; which one is showing is plain
@@ -23,6 +24,26 @@ export function App() {
   const writeSlot = useCallback(
     (key: PegKey, slot: Slot, value: string) => {
       update((current) => ({ ...current, pegs: withSlot(current.pegs, key, slot, value) }))
+    },
+    [update],
+  )
+
+  const gradeAttempts = useCallback(
+    (pegKey: PegKey, grades: Grades, at: string) => {
+      update((current) => ({
+        ...current,
+        attempts: recordAttempts(current.attempts, pegKey, grades, at),
+      }))
+    },
+    [update],
+  )
+
+  const regrade = useCallback(
+    (pegKey: PegKey, slot: Slot, at: string, correct: boolean) => {
+      update((current) => ({
+        ...current,
+        attempts: regradeAttempt(current.attempts, pegKey, slot, at, correct),
+      }))
     },
     [update],
   )
@@ -70,7 +91,9 @@ export function App() {
             onToggleHints={toggleHints}
           />
         )}
-        {screen === 'drill' && <Drill pegs={pao.document.pegs} />}
+        {screen === 'drill' && (
+          <Drill pegs={pao.document.pegs} onGrade={gradeAttempts} onRegrade={regrade} />
+        )}
       </main>
     </div>
   )
