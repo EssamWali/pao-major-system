@@ -1,5 +1,6 @@
 import { useCallback, useState } from 'react'
 import { Drill } from './screens/Drill'
+import { Progress } from './screens/Progress'
 import { Setup } from './screens/Setup'
 import { UnreadableDocument } from './screens/UnreadableDocument'
 import { withSlot, type PegKey, type Slot } from './core/pegs'
@@ -14,12 +15,13 @@ import { usePaoDocument } from './usePaoDocument'
 
 /** Three screens do not need a routing library; which one is showing is plain
  *  component state. */
-const SCREENS = ['setup', 'drill'] as const
+const SCREENS = ['setup', 'drill', 'progress'] as const
 type Screen = (typeof SCREENS)[number]
 
 const SCREEN_LABELS: Record<Screen, string> = {
   setup: 'Setup',
   drill: 'Drill',
+  progress: 'Progress',
 }
 
 export function App() {
@@ -28,6 +30,8 @@ export function App() {
   // A Training Session outlives a detour to Setup: only End Training closes it.
   const [session, setSession] = useState<TrainingSession | null>(null)
   const [summary, setSummary] = useState<SessionSummary | null>(null)
+  // A peg the user asked to go and edit, from the Progress grid.
+  const [pegToOpen, setPegToOpen] = useState<PegKey | null>(null)
   const { update } = pao
   const attempts = pao.document.attempts
 
@@ -68,6 +72,11 @@ export function App() {
     setSummary(summarizeSession(attempts, session))
     setSession(null)
   }, [attempts, session])
+
+  const openPegInSetup = useCallback((pegKey: PegKey) => {
+    setPegToOpen(pegKey)
+    setScreen('setup')
+  }, [])
 
   function toggleHints(showPhoneticHints: boolean) {
     update((current) => ({ ...current, settings: { ...current.settings, showPhoneticHints } }))
@@ -110,6 +119,8 @@ export function App() {
             showPhoneticHints={pao.document.settings.showPhoneticHints}
             onWriteSlot={writeSlot}
             onToggleHints={toggleHints}
+            pegToOpen={pegToOpen}
+            onPegOpened={() => setPegToOpen(null)}
           />
         )}
         {screen === 'drill' && (
@@ -124,6 +135,7 @@ export function App() {
             onEndTraining={endTraining}
           />
         )}
+        {screen === 'progress' && <Progress attempts={attempts} onOpenPeg={openPegInSetup} />}
       </main>
     </div>
   )

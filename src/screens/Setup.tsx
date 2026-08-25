@@ -1,4 +1,4 @@
-import { memo, useMemo, useState, type FormEvent } from 'react'
+import { memo, useEffect, useMemo, useState, type FormEvent } from 'react'
 import { CommittingInput } from '../components/CommittingInput'
 import { findClashes, type SlotClash } from '../core/duplicates'
 import { phoneticHint } from '../core/phonetics'
@@ -19,19 +19,35 @@ type SetupProps = {
   showPhoneticHints: boolean
   onWriteSlot: (key: PegKey, slot: Slot, value: string) => void
   onToggleHints: (showPhoneticHints: boolean) => void
+  pegToOpen?: PegKey | null
+  onPegOpened?: () => void
 }
 
-export function Setup({ pegs, showPhoneticHints, onWriteSlot, onToggleHints }: SetupProps) {
+function focusPeg(key: PegKey) {
+  const input = document.querySelector<HTMLInputElement>(
+    `input[data-peg="${key}"][data-slot="person"]`,
+  )
+  input?.scrollIntoView?.({ block: 'center' })
+  input?.focus()
+}
+
+export function Setup({
+  pegs,
+  showPhoneticHints,
+  onWriteSlot,
+  onToggleHints,
+  pegToOpen = null,
+  onPegOpened,
+}: SetupProps) {
   const complete = countDrillablePegs(pegs)
   const clashes = useMemo(() => findClashes(pegs), [pegs])
 
-  function focusPeg(key: PegKey) {
-    const input = document.querySelector<HTMLInputElement>(
-      `input[data-peg="${key}"][data-slot="person"]`,
-    )
-    input?.scrollIntoView?.({ block: 'center' })
-    input?.focus()
-  }
+  // Arriving from the Progress grid lands on the peg itself, ready to rewrite.
+  useEffect(() => {
+    if (pegToOpen === null) return
+    focusPeg(pegToOpen)
+    onPegOpened?.()
+  }, [pegToOpen, onPegOpened])
 
   return (
     <section className="setup" aria-labelledby="setup-heading">

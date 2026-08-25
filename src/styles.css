@@ -429,3 +429,64 @@ main {
   margin: 0;
   color: var(--ink-soft);
 }
+
+/* Progress is mobile-first: the user should be able to check their state
+   wherever they are. */
+.progress {
+  max-width: 34rem;
+  margin: 0 auto;
+}
+
+.progress-explanation {
+  color: var(--ink-soft);
+}
+
+.strength-key {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1rem;
+  margin: 0 0 1rem;
+  padding: 0;
+  list-style: none;
+  font-size: 0.8rem;
+  color: var(--ink-soft);
+}
+
+.strength-key li {
+  display: flex;
+  gap: 0.35rem;
+  align-items: center;
+}
+
+.strength-swatch {
+  width: 0.85rem;
+  height: 0.85rem;
+  border-radius: 3px;
+  border: 1px solid rgb(0 0 0 / 0.15);
+}
+
+.progress-grid {
+  display: grid;
+  grid-template-columns: repeat(10, 1fr);
+  gap: clamp(2px, 1vw, 6px);
+}
+
+.progress-cell {
+  aspect-ratio: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border: 1px solid rgb(0 0 0 / 0.15);
+  border-radius: 4px;
+  color: #16181d;
+  font-size: clamp(0.6rem, 2.4vw, 0.8rem);
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+
+.progress-cell:hover,
+.progress-cell:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
