@@ -1,21 +1,15 @@
 import { describe, expect, it } from 'vitest'
-import { render, screen, within } from '@testing-library/react'
+import { screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { App } from '../App'
-import { writeDrillablePegs, writeSlot } from '../test/authoring'
+import { goTo, renderApp, writeDrillablePegs, writeSlot, type User } from '../test/app'
 
-async function goToDrill(user: ReturnType<typeof userEvent.setup>) {
-  await user.click(within(screen.getByRole('navigation')).getByRole('button', { name: /drill/i }))
-}
-
-async function goToSetup(user: ReturnType<typeof userEvent.setup>) {
-  await user.click(within(screen.getByRole('navigation')).getByRole('button', { name: /setup/i }))
-}
+const goToDrill = (user: User) => goTo(user, /drill/i)
+const goToSetup = (user: User) => goTo(user, /setup/i)
 
 describe('the Drill unlock gate', () => {
   it('lets the user move between Setup and the Drill', async () => {
     const user = userEvent.setup()
-    render(<App />)
+    renderApp()
 
     await goToDrill(user)
     expect(screen.getByRole('heading', { name: /drill/i })).toBeInTheDocument()
@@ -27,7 +21,7 @@ describe('the Drill unlock gate', () => {
 
   it('shows the Drill as visibly locked, with the count still to go', async () => {
     const user = userEvent.setup()
-    render(<App />)
+    renderApp()
 
     await goToDrill(user)
 
@@ -37,7 +31,7 @@ describe('the Drill unlock gate', () => {
 
   it('does not count pegs with one or two slots filled', async () => {
     const user = userEvent.setup()
-    render(<App />)
+    renderApp()
 
     writeDrillablePegs(['01', '02', '03', '04'])
     writeSlot('05', 'person', 'Rain Man')
@@ -50,7 +44,7 @@ describe('the Drill unlock gate', () => {
 
   it('unlocks when the fifth peg is completed, without a reload', async () => {
     const user = userEvent.setup()
-    render(<App />)
+    renderApp()
 
     writeDrillablePegs(['01', '02', '03', '04'])
     await goToDrill(user)
@@ -66,7 +60,7 @@ describe('the Drill unlock gate', () => {
 
   it('locks again when a counted peg loses a slot', async () => {
     const user = userEvent.setup()
-    render(<App />)
+    renderApp()
 
     writeDrillablePegs(['01', '02', '03', '04', '05'])
     await goToDrill(user)

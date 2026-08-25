@@ -1,15 +1,9 @@
 import { describe, expect, it } from 'vitest'
-import { render, screen, within } from '@testing-library/react'
+import { screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { App } from '../App'
+import { pegRow as rowFor, reload, renderApp, type User } from '../test/app'
 
-function rowFor(key: string) {
-  return within(screen.getByRole('table', { name: /pao system/i })).getByRole('rowheader', {
-    name: key,
-  }).closest('tr') as HTMLElement
-}
-
-async function write(user: ReturnType<typeof userEvent.setup>, label: string, value: string) {
+async function write(user: User, label: string, value: string) {
   const field = screen.getByLabelText(label)
   await user.clear(field)
   await user.type(field, value)
@@ -19,7 +13,7 @@ async function write(user: ReturnType<typeof userEvent.setup>, label: string, va
 describe('warning about a reused word', () => {
   it('warns and names the other number when a person is reused', async () => {
     const user = userEvent.setup()
-    render(<App />)
+    renderApp()
 
     await write(user, 'Person for 42', 'Rain Man')
     await write(user, 'Person for 87', 'Rain Man')
@@ -31,7 +25,7 @@ describe('warning about a reused word', () => {
 
   it('treats values differing only in case, punctuation or whitespace as duplicates', async () => {
     const user = userEvent.setup()
-    render(<App />)
+    renderApp()
 
     await write(user, 'Object for 42', 'Dr. No')
     await write(user, 'Object for 87', '  dr no ')
@@ -41,7 +35,7 @@ describe('warning about a reused word', () => {
 
   it('does not flag values that merely resemble each other', async () => {
     const user = userEvent.setup()
-    render(<App />)
+    renderApp()
 
     await write(user, 'Person for 42', 'Charlie Chaplin')
     await write(user, 'Person for 87', 'Chaplin')
@@ -51,7 +45,7 @@ describe('warning about a reused word', () => {
 
   it('does not flag a person against a matching action or object', async () => {
     const user = userEvent.setup()
-    render(<App />)
+    renderApp()
 
     await write(user, 'Action for 42', 'boxing')
     await write(user, 'Person for 87', 'boxing')
@@ -59,15 +53,14 @@ describe('warning about a reused word', () => {
     expect(within(rowFor('87')).queryByRole('status')).not.toBeInTheDocument()
   })
 
-  it('saves the clashing value anyway, across a reload', async () => {
+  it('saves the duplicate value anyway, across a reload', async () => {
     const user = userEvent.setup()
-    render(<App />)
+    renderApp()
 
     await write(user, 'Person for 42', 'Rain Man')
     await write(user, 'Person for 87', 'Rain Man')
 
-    document.body.innerHTML = ''
-    render(<App />)
+    reload()
 
     expect(screen.getByLabelText('Person for 87')).toHaveValue('Rain Man')
     expect(within(rowFor('87')).getByRole('status')).toHaveTextContent('42')
@@ -75,7 +68,7 @@ describe('warning about a reused word', () => {
 
   it('clears the warning once the duplicate is resolved', async () => {
     const user = userEvent.setup()
-    render(<App />)
+    renderApp()
 
     await write(user, 'Person for 42', 'Rain Man')
     await write(user, 'Person for 87', 'Rain Man')
@@ -89,7 +82,7 @@ describe('warning about a reused word', () => {
 
   it('warns on both numbers that hold the duplicate', async () => {
     const user = userEvent.setup()
-    render(<App />)
+    renderApp()
 
     await write(user, 'Person for 42', 'Rain Man')
     await write(user, 'Person for 87', 'Rain Man')

@@ -1,25 +1,26 @@
 import { describe, expect, it } from 'vitest'
-import { render, screen } from '@testing-library/react'
+import { screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { App } from '../App'
-import { writeDrillablePegs, writeSlot } from '../test/authoring'
-import { answerPromptedQuickly, goTo, next, promptedNumber, reveal } from '../test/drilling'
+import {
+  answerPrompted,
+  drillPrompted,
+  endTraining,
+  goTo,
+  promptedNumber,
+  renderApp,
+  reveal,
+  startNewTrainingSession,
+  writeDrillablePegs,
+  writeSlot,
+  type User,
+} from '../test/app'
 
 const SIX_PEGS = ['01', '02', '03', '04', '05', '06']
 
-type User = ReturnType<typeof userEvent.setup>
-
 async function startDrilling(user: User, keys = SIX_PEGS) {
-  render(<App />)
+  renderApp()
   writeDrillablePegs(keys)
   await goTo(user, /drill/i)
-}
-
-async function drillOne(user: User) {
-  const key = answerPromptedQuickly()
-  await reveal(user)
-  await next(user)
-  return key
 }
 
 describe('a training session across screens', () => {
@@ -39,7 +40,7 @@ describe('a training session across screens', () => {
     await startDrilling(user)
 
     for (let visit = 0; visit < 8; visit += 1) {
-      const answered = await drillOne(user)
+      const answered = await drillPrompted(user)
       await goTo(user, /progress/i)
       await goTo(user, /drill/i)
 
@@ -53,10 +54,10 @@ describe('a training session across screens', () => {
 
     for (let sitting = 0; sitting < 8; sitting += 1) {
       // End training straight from the reveal, without pressing Next.
-      const answered = answerPromptedQuickly()
+      const answered = answerPrompted()
       await reveal(user)
-      await user.click(screen.getByRole('button', { name: /end training/i }))
-      await user.click(screen.getByRole('button', { name: /new training session/i }))
+      await endTraining(user)
+      await startNewTrainingSession(user)
 
       expect(promptedNumber()).not.toBe(answered)
     }
@@ -67,9 +68,9 @@ describe('a training session across screens', () => {
     await startDrilling(user)
 
     for (let sitting = 0; sitting < 8; sitting += 1) {
-      const answered = await drillOne(user)
-      await user.click(screen.getByRole('button', { name: /end training/i }))
-      await user.click(screen.getByRole('button', { name: /new training session/i }))
+      const answered = await drillPrompted(user)
+      await endTraining(user)
+      await startNewTrainingSession(user)
 
       expect(promptedNumber()).not.toBe(answered)
     }
@@ -83,7 +84,7 @@ describe('ending a session that has run out of Drillable pegs', () => {
 
     // Emptying a slot from the reveal drops the system below five Drillable
     // pegs, which re-locks the Drill mid-session.
-    answerPromptedQuickly()
+    answerPrompted()
     await reveal(user)
     const field = screen.getByLabelText(/edit object/i)
     await user.clear(field)
@@ -100,7 +101,7 @@ describe('ending a session that has run out of Drillable pegs', () => {
 
   it('does not offer End Training before a session has started', async () => {
     const user = userEvent.setup()
-    render(<App />)
+    renderApp()
     writeSlot('01', 'person', 'Rain Man')
     await goTo(user, /drill/i)
 

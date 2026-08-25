@@ -1,16 +1,19 @@
 import { describe, expect, it } from 'vitest'
-import { fireEvent, render, screen } from '@testing-library/react'
+import { fireEvent, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { App } from '../App'
-import { writeDrillablePegs } from '../test/authoring'
 import {
-  answerPromptedQuickly,
+  answerPrompted,
+  attemptsFor,
+  drillPrompted,
   goTo,
   next,
-  persistedDocument,
   promptedNumber,
+  reload,
+  renderApp,
   reveal,
-} from '../test/drilling'
+  writeDrillablePegs,
+  type User,
+} from '../test/app'
 
 const SIX_PEGS = ['01', '02', '03', '04', '05', '06']
 
@@ -20,11 +23,11 @@ function editRevealed(slot: 'Person' | 'Action' | 'Object', value: string) {
   fireEvent.blur(field)
 }
 
-async function revealOnce(user: ReturnType<typeof userEvent.setup>) {
-  render(<App />)
+async function revealOnce(user: User) {
+  renderApp()
   writeDrillablePegs(SIX_PEGS)
   await goTo(user, /drill/i)
-  const key = answerPromptedQuickly()
+  const key = answerPrompted()
   await reveal(user)
   return key
 }
@@ -62,8 +65,7 @@ describe('editing a peg from the reveal', () => {
 
     editRevealed('Object', 'a brass telescope')
 
-    document.body.innerHTML = ''
-    render(<App />)
+    reload()
 
     expect(screen.getByLabelText(`Object for ${key}`)).toHaveValue('a brass telescope')
   })
@@ -84,12 +86,12 @@ describe('editing a peg from the reveal', () => {
     const user = userEvent.setup()
     const key = await revealOnce(user)
 
-    const before = persistedDocument().attempts.filter((a) => a.pegKey === key)
+    const before = attemptsFor(key)
     expect(before).toHaveLength(3)
 
     editRevealed('Object', 'a brass telescope')
 
-    expect(persistedDocument().attempts.filter((a) => a.pegKey === key)).toEqual(before)
+    expect(attemptsFor(key)).toEqual(before)
   })
 
   it('stops serving a peg whose slot was emptied', async () => {
@@ -101,9 +103,7 @@ describe('editing a peg from the reveal', () => {
 
     for (let drill = 0; drill < 15; drill += 1) {
       expect(promptedNumber()).not.toBe(key)
-      answerPromptedQuickly()
-      await reveal(user)
-      await next(user)
+      await drillPrompted(user)
     }
   })
 })

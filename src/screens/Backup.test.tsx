@@ -1,24 +1,18 @@
 import { describe, expect, it } from 'vitest'
-import { render, screen, within } from '@testing-library/react'
+import { screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { App } from '../App'
-import { writeDrillablePegs, writeSlot } from '../test/authoring'
-import { answerQuickly, goTo, next, promptedNumber, reveal } from '../test/drilling'
+import {
+  drillPrompted,
+  exportedDocument as exported,
+  exportedText,
+  goTo,
+  renderApp,
+  writeDrillablePegs,
+  writeSlot,
+  type User,
+} from '../test/app'
 
 const FIVE_PEGS = ['01', '02', '03', '04', '05']
-
-type User = ReturnType<typeof userEvent.setup>
-
-/** The file the export link would hand the user. */
-function exportedText(): string {
-  const link = screen.getByRole('link', { name: /export/i })
-  const href = link.getAttribute('href')!
-  return decodeURIComponent(href.replace(/^data:[^,]*,/, ''))
-}
-
-function exported(): Record<string, any> {
-  return JSON.parse(exportedText())
-}
 
 async function importFile(user: User, contents: string, name = 'pao-system.json') {
   const file = new File([contents], name, { type: 'application/json' })
@@ -27,17 +21,13 @@ async function importFile(user: User, contents: string, name = 'pao-system.json'
 
 async function drillOnce(user: User) {
   await goTo(user, /drill/i)
-  const key = promptedNumber()
-  answerQuickly({ person: `person ${key}`, action: 'no idea', object: `object ${key}` })
-  await reveal(user)
-  await next(user)
-  return key
+  return drillPrompted(user, ['action'])
 }
 
 describe('exporting a PAO System', () => {
   it('offers the whole document as one JSON file in one action', async () => {
     const user = userEvent.setup()
-    render(<App />)
+    renderApp()
     writeDrillablePegs(['42'])
     await user.click(screen.getByRole('checkbox', { name: /phonetic hints/i }))
 
@@ -57,7 +47,7 @@ describe('exporting a PAO System', () => {
 
   it('includes the attempt history', async () => {
     const user = userEvent.setup()
-    render(<App />)
+    renderApp()
     writeDrillablePegs(FIVE_PEGS)
     const key = await drillOnce(user)
 
@@ -65,14 +55,14 @@ describe('exporting a PAO System', () => {
     const document = exported()
 
     expect(document.attempts).toHaveLength(3)
-    expect(document.attempts.every((a: { pegKey: string }) => a.pegKey === key)).toBe(true)
+    expect(document.attempts.every((attempt) => attempt.pegKey === key)).toBe(true)
   })
 })
 
 describe('importing a PAO System', () => {
   it('asks first, naming how many pegs are on each side', async () => {
     const user = userEvent.setup()
-    render(<App />)
+    renderApp()
     writeDrillablePegs(FIVE_PEGS)
     const backup = exportedText()
 
@@ -90,7 +80,7 @@ describe('importing a PAO System', () => {
 
   it('leaves everything untouched when the user declines', async () => {
     const user = userEvent.setup()
-    render(<App />)
+    renderApp()
     writeDrillablePegs(FIVE_PEGS)
     const backup = exportedText()
 
@@ -106,7 +96,7 @@ describe('importing a PAO System', () => {
 
   it('restores pegs, history and settings exactly when confirmed', async () => {
     const user = userEvent.setup()
-    render(<App />)
+    renderApp()
     writeDrillablePegs(FIVE_PEGS)
     await drillOnce(user)
     await goTo(user, /setup/i)
@@ -131,7 +121,7 @@ describe('importing a PAO System', () => {
 
   it('restores the strengths the Progress grid shows', async () => {
     const user = userEvent.setup()
-    render(<App />)
+    renderApp()
     writeDrillablePegs(FIVE_PEGS)
     const drilled = await drillOnce(user)
 
@@ -144,9 +134,10 @@ describe('importing a PAO System', () => {
 
     await goTo(user, /setup/i)
     const backup = exportedText()
+    // A different machine entirely: nothing kept, nothing to restore from.
     localStorage.clear()
     document.body.innerHTML = ''
-    render(<App />)
+    renderApp()
 
     await importFile(user, backup)
     await user.click(
@@ -163,7 +154,7 @@ describe('importing a PAO System', () => {
 
   it('rejects a file that is not JSON, without touching what is there', async () => {
     const user = userEvent.setup()
-    render(<App />)
+    renderApp()
     writeDrillablePegs(['42'])
 
     await importFile(user, 'this is my shopping list, not a PAO System', 'notes.txt')
@@ -175,7 +166,7 @@ describe('importing a PAO System', () => {
 
   it('rejects a file written under another schema version rather than half-applying it', async () => {
     const user = userEvent.setup()
-    render(<App />)
+    renderApp()
     writeDrillablePegs(['42'])
 
     const fromTheFuture = JSON.stringify({

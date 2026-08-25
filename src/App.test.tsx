@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest'
-import { render, screen } from '@testing-library/react'
-import { App } from './App'
+import { screen } from '@testing-library/react'
+import { renderApp } from './test/app'
 
 describe('the application', () => {
   it('renders a page a visitor can see', () => {
-    render(<App />)
+    renderApp()
 
     expect(screen.getByRole('heading', { name: /pao/i })).toBeInTheDocument()
   })

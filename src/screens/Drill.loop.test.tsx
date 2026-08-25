@@ -1,23 +1,27 @@
 import { describe, expect, it } from 'vitest'
-import { render, screen, within } from '@testing-library/react'
+import { screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { App } from '../App'
-import { writeDrillablePegs, writeSlot } from '../test/authoring'
 import {
   answer,
-  answerFromMemory,
-  answerPromptedQuickly,
+  answerPrompted,
+  attemptsFor,
+  drillPrompted,
+  exportedDocument,
   goTo,
   next,
-  persistedDocument,
   promptedNumber,
+  reload,
+  renderApp,
   reveal,
-} from '../test/drilling'
+  writeDrillablePegs,
+  writeSlot,
+  type User,
+} from '../test/app'
 
 const FIVE_PEGS = ['01', '02', '03', '04', '05']
 
-async function startDrilling(user: ReturnType<typeof userEvent.setup>, keys = FIVE_PEGS) {
-  render(<App />)
+async function startDrilling(user: User, keys = FIVE_PEGS) {
+  renderApp()
   writeDrillablePegs(keys)
   await goTo(user, /drill/i)
 }
@@ -35,16 +39,14 @@ describe('the drill loop', () => {
 
   it('never prompts with a peg that is not Drillable', async () => {
     const user = userEvent.setup()
-    render(<App />)
+    renderApp()
     writeDrillablePegs(FIVE_PEGS)
     writeSlot('42', 'person', 'Rain Man')
     await goTo(user, /drill/i)
 
-    for (let round = 0; round < 15; round += 1) {
+    for (let drill = 0; drill < 15; drill += 1) {
       expect(FIVE_PEGS).toContain(promptedNumber())
-      answerPromptedQuickly()
-      await reveal(user)
-      await next(user)
+      await drillPrompted(user)
     }
   })
 
@@ -57,7 +59,7 @@ describe('the drill loop', () => {
     expect(screen.queryByText(`action ${key}`)).not.toBeInTheDocument()
     expect(screen.queryByText(`object ${key}`)).not.toBeInTheDocument()
 
-    await answerFromMemory(user)
+    answerPrompted()
     expect(screen.queryByText(`object ${key}`)).not.toBeInTheDocument()
   })
 
@@ -113,44 +115,40 @@ describe('the drill loop', () => {
 
     await next(user)
 
-    const attempts = persistedDocument().attempts.filter((a) => a.pegKey === key)
+    const attempts = attemptsFor(key)
     expect(attempts).toHaveLength(3)
-    expect(attempts.find((a) => a.slot === 'person')!.correct).toBe(false)
-    expect(attempts.find((a) => a.slot === 'action')!.correct).toBe(true)
-    expect(attempts.find((a) => a.slot === 'object')!.correct).toBe(false)
+    expect(attempts.find((attempt) => attempt.slot === 'person')!.correct).toBe(false)
+    expect(attempts.find((attempt) => attempt.slot === 'action')!.correct).toBe(true)
+    expect(attempts.find((attempt) => attempt.slot === 'object')!.correct).toBe(false)
   })
 
   it('records one attempt per slot, with peg, slot, correctness and time', async () => {
     const user = userEvent.setup()
     await startDrilling(user)
 
-    const key = await answerFromMemory(user, ['object'])
-    await reveal(user)
-    await next(user)
+    const key = await drillPrompted(user, ['object'])
 
-    const attempts = persistedDocument().attempts
+    const attempts = exportedDocument().attempts
     expect(attempts).toHaveLength(3)
-    expect(attempts.map((a) => a.slot).sort()).toEqual(['action', 'object', 'person'])
+    expect(attempts.map((attempt) => attempt.slot).sort()).toEqual(['action', 'object', 'person'])
     for (const attempt of attempts) {
       expect(attempt.pegKey).toBe(key)
       expect(Date.parse(attempt.at)).not.toBeNaN()
     }
-    expect(attempts.find((a) => a.slot === 'object')!.correct).toBe(false)
-    expect(attempts.find((a) => a.slot === 'person')!.correct).toBe(true)
+    expect(attempts.find((attempt) => attempt.slot === 'object')!.correct).toBe(false)
+    expect(attempts.find((attempt) => attempt.slot === 'person')!.correct).toBe(true)
   })
 
   it('keeps attempts across a reload', async () => {
     const user = userEvent.setup()
     await startDrilling(user)
 
-    await answerFromMemory(user)
-    await reveal(user)
-    await next(user)
+    const key = await drillPrompted(user, ['object'])
+    reload()
 
-    document.body.innerHTML = ''
-    render(<App />)
-
-    expect(persistedDocument().attempts).toHaveLength(3)
+    const attempts = attemptsFor(key)
+    expect(attempts).toHaveLength(3)
+    expect(attempts.find((attempt) => attempt.slot === 'object')!.correct).toBe(false)
   })
 
   it('never prompts with the same peg twice in a row', async () => {
@@ -158,10 +156,8 @@ describe('the drill loop', () => {
     await startDrilling(user)
 
     let previous = promptedNumber()
-    for (let round = 0; round < 20; round += 1) {
-      answerPromptedQuickly()
-      await reveal(user)
-      await next(user)
+    for (let drill = 0; drill < 20; drill += 1) {
+      await drillPrompted(user)
 
       const current = promptedNumber()
       expect(current).not.toBe(previous)
@@ -173,9 +169,7 @@ describe('the drill loop', () => {
     const user = userEvent.setup()
     await startDrilling(user)
 
-    await answerFromMemory(user)
-    await reveal(user)
-    await next(user)
+    await drillPrompted(user)
 
     expect(screen.getByLabelText('Person')).toHaveValue('')
     expect(screen.getByLabelText('Action')).toHaveValue('')
@@ -188,7 +182,7 @@ describe('the drill loop', () => {
 
     expect(screen.queryByRole('checkbox', { name: /phonetic hints/i })).not.toBeInTheDocument()
 
-    await answerFromMemory(user)
+    answerPrompted()
     await reveal(user)
 
     expect(screen.queryByRole('checkbox', { name: /phonetic hints/i })).not.toBeInTheDocument()

@@ -1,17 +1,17 @@
 import { describe, expect, it } from 'vitest'
-import { render, screen, within } from '@testing-library/react'
-import { App } from '../App'
+import { screen, within } from '@testing-library/react'
+import { renderApp } from '../test/app'
 
 describe('landing on Setup', () => {
   it('shows a first-time visitor an explanation of what a PAO System is', () => {
-    render(<App />)
+    renderApp()
 
     expect(screen.getByRole('heading', { name: /set ?up/i })).toBeInTheDocument()
     expect(screen.getByText(/person, action and object/i)).toBeInTheDocument()
   })
 
   it('shows all 100 numbers from 00 to 99 as two zero-padded digits', () => {
-    render(<App />)
+    renderApp()
 
     const table = screen.getByRole('table', { name: /pao system/i })
     for (const key of ['00', '01', '09', '10', '42', '87', '99']) {
@@ -22,7 +22,7 @@ describe('landing on Setup', () => {
   })
 
   it('gives every number three inputs labelled person, action and object', () => {
-    render(<App />)
+    renderApp()
 
     expect(screen.getByLabelText('Person for 42')).toBeInTheDocument()
     expect(screen.getByLabelText('Action for 42')).toBeInTheDocument()

@@ -1,47 +1,23 @@
 import { describe, expect, it } from 'vitest'
-import { render, screen, within } from '@testing-library/react'
+import { screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { App } from '../App'
-import { writeDrillablePegs } from '../test/authoring'
 import {
-  answerQuickly,
+  drillPrompted,
+  endTraining,
+  exportedDocument,
   goTo,
-  next,
-  persistedDocument,
-  promptedNumber,
-  reveal,
-} from '../test/drilling'
-import type { Slot } from '../core/pegs'
+  renderApp,
+  startNewTrainingSession,
+  writeDrillablePegs,
+  type User,
+} from '../test/app'
 
 const FIVE_PEGS = ['01', '02', '03', '04', '05']
 
-type User = ReturnType<typeof userEvent.setup>
-
 async function startDrilling(user: User) {
-  render(<App />)
+  renderApp()
   writeDrillablePegs(FIVE_PEGS)
   await goTo(user, /drill/i)
-}
-
-/** Drill the prompted peg, getting the named slots wrong. */
-async function drillOne(user: User, wrong: Slot[] = []) {
-  const key = promptedNumber()
-  answerQuickly({
-    person: wrong.includes('person') ? 'no idea' : `person ${key}`,
-    action: wrong.includes('action') ? 'no idea' : `action ${key}`,
-    object: wrong.includes('object') ? 'no idea' : `object ${key}`,
-  })
-  await reveal(user)
-  await next(user)
-  return key
-}
-
-async function endTraining(user: User) {
-  await user.click(screen.getByRole('button', { name: /end training/i }))
-}
-
-async function startNewTrainingSession(user: User) {
-  await user.click(screen.getByRole('button', { name: /new training session/i }))
 }
 
 /** The hits and misses recorded against one slot type this session. */
@@ -65,7 +41,7 @@ describe('ending a training session', () => {
     const user = userEvent.setup()
     await startDrilling(user)
 
-    await drillOne(user)
+    await drillPrompted(user)
     await endTraining(user)
 
     expect(screen.getByRole('heading', { name: /training session/i })).toBeInTheDocument()
@@ -81,13 +57,13 @@ describe('ending a training session', () => {
     // peg. What the summary must report is how many distinct pegs were seen.
     const drilled = new Set<string>()
     for (let drill = 0; drill < 4; drill += 1) {
-      drilled.add(await drillOne(user))
+      drilled.add(await drillPrompted(user))
     }
     await endTraining(user)
     expect(screen.getByText(`You drilled ${drilled.size} pegs.`)).toBeInTheDocument()
 
     await startNewTrainingSession(user)
-    await drillOne(user)
+    await drillPrompted(user)
     await endTraining(user)
 
     expect(screen.getByText('You drilled 1 peg.')).toBeInTheDocument()
@@ -97,8 +73,8 @@ describe('ending a training session', () => {
     const user = userEvent.setup()
     await startDrilling(user)
 
-    await drillOne(user, ['object'])
-    await drillOne(user, ['object', 'action'])
+    await drillPrompted(user, ['object'])
+    await drillPrompted(user, ['object', 'action'])
     await endTraining(user)
 
     expect(slotTally('Person')).toEqual({ hits: '2', misses: '0' })
@@ -110,7 +86,7 @@ describe('ending a training session', () => {
     const user = userEvent.setup()
     await startDrilling(user)
 
-    const first = await drillOne(user, ['person'])
+    const first = await drillPrompted(user, ['person'])
     await endTraining(user)
 
     const changes = screen.getByRole('list', { name: /changed strength/i })
@@ -133,7 +109,7 @@ describe('ending a training session', () => {
     const user = userEvent.setup()
     await startDrilling(user)
 
-    await drillOne(user, ['object'])
+    await drillPrompted(user, ['object'])
     await endTraining(user)
     await startNewTrainingSession(user)
     await endTraining(user)
@@ -146,11 +122,11 @@ describe('ending a training session', () => {
     const user = userEvent.setup()
     await startDrilling(user)
 
-    await drillOne(user, ['object'])
+    await drillPrompted(user, ['object'])
     await endTraining(user)
 
-    const raw = JSON.stringify(persistedDocument())
+    const raw = JSON.stringify(exportedDocument())
     expect(raw).not.toMatch(/strength|untried|learning|solid|weak/i)
-    expect(persistedDocument().attempts).toHaveLength(3)
+    expect(exportedDocument().attempts).toHaveLength(3)
   })
 })
