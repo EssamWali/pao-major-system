@@ -1,6 +1,8 @@
 import { defineConfig } from 'vitest/config'
 import react from '@vitejs/plugin-react'
 
+// The GitHub Pages base path is set by the `build` and `preview` scripts rather
+// than here, so that `npm run dev` still serves from the root of localhost.
 export default defineConfig({
   plugins: [react()],
   server: {
