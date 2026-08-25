@@ -10,6 +10,13 @@ export function App() {
     pao.update((current) => ({ ...current, pegs: withSlot(current.pegs, key, slot, value) }))
   }
 
+  function toggleHints(showPhoneticHints: boolean) {
+    pao.update((current) => ({
+      ...current,
+      settings: { ...current.settings, showPhoneticHints },
+    }))
+  }
+
   return (
     <div className="app">
       <header className="app-header">
@@ -19,7 +26,12 @@ export function App() {
         {pao.stored.status === 'unreadable' ? (
           <UnreadableDocument failure={pao.stored.failure} />
         ) : (
-          <Setup pegs={pao.document.pegs} onWriteSlot={writeSlot} />
+          <Setup
+            pegs={pao.document.pegs}
+            showPhoneticHints={pao.document.settings.showPhoneticHints}
+            onWriteSlot={writeSlot}
+            onToggleHints={toggleHints}
+          />
         )}
       </main>
     </div>

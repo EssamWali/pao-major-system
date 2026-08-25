@@ -171,3 +171,24 @@ main {
   border-radius: 10px;
   background: var(--panel);
 }
+
+.hint-toggle {
+  display: flex;
+  gap: 0.4rem;
+  align-items: center;
+  color: var(--ink-soft);
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.peg-sounds {
+  width: 13rem;
+  font-size: 0.8rem;
+  color: var(--ink-soft);
+  white-space: nowrap;
+}
+
+.sound-group + .sound-group::before {
+  content: ' · ';
+  color: var(--line);
+}

@@ -1,4 +1,6 @@
-import { useEffect, useRef, useState, type FormEvent } from 'react'
+import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
+import { findClashes, type SlotClash } from '../core/duplicates'
+import { phoneticHint } from '../core/phonetics'
 import {
   PEG_KEYS,
   SLOTS,
@@ -12,11 +14,14 @@ import {
 
 type SetupProps = {
   pegs: PegBook
+  showPhoneticHints: boolean
   onWriteSlot: (key: PegKey, slot: Slot, value: string) => void
+  onToggleHints: (showPhoneticHints: boolean) => void
 }
 
-export function Setup({ pegs, onWriteSlot }: SetupProps) {
+export function Setup({ pegs, showPhoneticHints, onWriteSlot, onToggleHints }: SetupProps) {
   const complete = countDrillablePegs(pegs)
+  const clashes = useMemo(() => findClashes(pegs), [pegs])
 
   function focusPeg(key: PegKey) {
     const input = document.querySelector<HTMLInputElement>(
@@ -40,6 +45,14 @@ export function Setup({ pegs, onWriteSlot }: SetupProps) {
         <p className="peg-count" role="status">
           {complete} of {PEG_KEYS.length} pegs complete
         </p>
+        <label className="hint-toggle">
+          <input
+            type="checkbox"
+            checked={showPhoneticHints}
+            onChange={(event) => onToggleHints(event.target.checked)}
+          />
+          Phonetic hints
+        </label>
         <JumpToPeg onJump={focusPeg} />
       </div>
 
@@ -47,6 +60,7 @@ export function Setup({ pegs, onWriteSlot }: SetupProps) {
         <thead>
           <tr>
             <th scope="col">Number</th>
+            {showPhoneticHints && <th scope="col">Sounds</th>}
             {SLOTS.map((slot) => (
               <th scope="col" key={slot}>
                 {SLOT_LABELS[slot]}
@@ -56,7 +70,14 @@ export function Setup({ pegs, onWriteSlot }: SetupProps) {
         </thead>
         <tbody>
           {PEG_KEYS.map((key) => (
-            <PegRow key={key} pegKey={key} pegs={pegs} onWriteSlot={onWriteSlot} />
+            <PegRow
+              key={key}
+              pegKey={key}
+              pegs={pegs}
+              showPhoneticHints={showPhoneticHints}
+              clashes={clashes[key]}
+              onWriteSlot={onWriteSlot}
+            />
           ))}
         </tbody>
       </table>
@@ -99,10 +120,12 @@ function normalizePegKey(wanted: string): PegKey | null {
 type PegRowProps = {
   pegKey: PegKey
   pegs: PegBook
+  showPhoneticHints: boolean
+  clashes: SlotClash[] | undefined
   onWriteSlot: (key: PegKey, slot: Slot, value: string) => void
 }
 
-function PegRow({ pegKey, pegs, onWriteSlot }: PegRowProps) {
+function PegRow({ pegKey, pegs, showPhoneticHints, clashes, onWriteSlot }: PegRowProps) {
   const peg = pegAt(pegs, pegKey)
 
   return (
@@ -110,6 +133,11 @@ function PegRow({ pegKey, pegs, onWriteSlot }: PegRowProps) {
       <th scope="row" className="peg-number">
         {pegKey}
       </th>
+      {showPhoneticHints && (
+        <td className="peg-sounds">
+          <PhoneticHint pegKey={pegKey} />
+        </td>
+      )}
       {SLOTS.map((slot) => (
         <td key={slot}>
           <SlotInput
@@ -118,6 +146,7 @@ function PegRow({ pegKey, pegs, onWriteSlot }: PegRowProps) {
             value={peg[slot]}
             onWrite={(value) => onWriteSlot(pegKey, slot, value)}
           />
+          <ClashWarning clash={clashes?.find((candidate) => candidate.slot === slot)} />
         </td>
       ))}
     </tr>
@@ -163,4 +192,31 @@ function SlotInput({ pegKey, slot, value, onWrite }: SlotInputProps) {
       onBlur={commit}
     />
   )
+}
+
+/** Display-only help so the user need not keep a phonetics chart in another tab.
+ *  Never validated against what they type, never stored. See ADR 0001. */
+function PhoneticHint({ pegKey }: { pegKey: PegKey }) {
+  const sounds = phoneticHint(pegKey)
+    .map((group) => group.join('/'))
+    .join(' \u00b7 ')
+
+  return <span>{sounds}</span>
+}
+
+/** Advisory, never blocking. A user may deliberately reuse a word, and the tool
+ *  does not get a veto - it only names the other number so they can go and look. */
+function ClashWarning({ clash }: { clash: SlotClash | undefined }) {
+  if (!clash) return null
+
+  return (
+    <p className="clash-warning" role="status">
+      {SLOT_LABELS[clash.slot]} also at {formatKeys(clash.otherKeys)}
+    </p>
+  )
+}
+
+function formatKeys(keys: PegKey[]): string {
+  if (keys.length === 1) return keys[0]
+  return `${keys.slice(0, -1).join(', ')} and ${keys[keys.length - 1]}`
 }
