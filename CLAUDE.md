@@ -1,7 +1,7 @@
 # PAO Major System
 
 A website for building and memorizing a personal Person-Action-Object mnemonic system over
-the numbers 00-99. React + Vite, static build, data in the browser. See `CONTEXT.md` for the
+the numbers 00-99. React + Vite, static build, data in the browser. See `docs/CONTEXT.md` for the
 domain glossary.
 
 ## Agent skills
@@ -16,4 +16,4 @@ The five canonical triage roles, used verbatim as label strings. See `docs/agent
 
 ### Domain docs
 
-Single-context: `CONTEXT.md` and `docs/adr/` at the repo root. See `docs/agents/domain.md`.
+Single-context: `docs/CONTEXT.md` and `docs/adr/`. See `docs/agents/domain.md`.

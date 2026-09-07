@@ -286,7 +286,7 @@ conventions later work should follow.
 
 ## Further Notes
 
-The repository is greenfield. `CONTEXT.md` holds the domain glossary, and its vocabulary should
+The repository is greenfield. `docs/CONTEXT.md` holds the domain glossary, and its vocabulary should
 be used throughout the implementation — in identifiers as well as in prose. `docs/adr/` holds one
 decision so far, on phonetics being hinted and never enforced.
 
